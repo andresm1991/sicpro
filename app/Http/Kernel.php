@@ -68,5 +68,8 @@ class Kernel extends HttpKernel
         'role' => \Spatie\Permission\Middlewares\RoleMiddleware::class,
         'permission' => \Spatie\Permission\Middlewares\PermissionMiddleware::class,
         'role_or_permission' => \Spatie\Permission\Middlewares\RoleOrPermissionMiddleware::class,
+        'cliente.solo.lectura' => \App\Http\Middleware\BloquearEscrituraCliente::class,
+        'acceso.proyecto' => \App\Http\Middleware\AutorizarAccesoProyecto::class,
+        'no.cliente' => \App\Http\Middleware\BloquearCliente::class,
     ];
 }

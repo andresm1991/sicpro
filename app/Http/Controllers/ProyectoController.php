@@ -47,7 +47,14 @@ class ProyectoController extends Controller
     public function proyectos($tipo, $tipo_id)
     {
         $title_page = str_replace('-', ' ', $tipo);
-        $proyectos = Proyecto::where('catalogo_proyecto_id', $tipo_id)->paginate(15);
+        $query = Proyecto::where('catalogo_proyecto_id', $tipo_id);
+
+        // El perfil Cliente sólo lista los proyectos que tiene asignados.
+        if (auth()->user()->esCliente()) {
+            $query->whereIn('id', auth()->user()->proyectosPermitidos());
+        }
+
+        $proyectos = $query->paginate(15);
 
         $breadcrumbs = [
             ['name' => 'Inicio', 'url' => route('home')],
@@ -92,6 +99,8 @@ class ProyectoController extends Controller
 
     public function create($tipo, $tipo_id)
     {
+        abort_if(auth()->user()->esCliente(), 403, 'El perfil Cliente es de sólo lectura.');
+
         $proyecto = new Proyecto();
         $title_page = str_replace('-', ' ', $tipo);
         $tipo_proyectos = CatalogoDato::getChildrenCatalogo('tipo.proyectos')->pluck('descripcion', 'id');

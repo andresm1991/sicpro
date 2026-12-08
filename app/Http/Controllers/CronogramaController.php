@@ -159,6 +159,8 @@ class CronogramaController extends Controller
 
     public function editarActividadesSemana(Proyecto $proyecto, $semana)
     {
+        abort_if(auth()->user()->esCliente(), 403, 'El perfil Cliente es de sólo lectura.');
+
         $title_page = 'Actividades de la semana ' . $semana;
 
         $breadcrumbs = [
@@ -426,6 +428,8 @@ class CronogramaController extends Controller
 
     public function editarCronogramaDiaSemana(Proyecto $proyecto, $semana, $rubro)
     {
+        abort_if(auth()->user()->esCliente(), 403, 'El perfil Cliente es de sólo lectura.');
+
         $title_page = 'Actividades de la semana ' . $semana;
 
         $breadcrumbs = [

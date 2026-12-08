@@ -14,14 +14,14 @@ Route::group(['prefix' => 'proyectos', 'as' => 'proyecto.'], function () {
     Route::get('/', [ProyectoController::class, 'index'])->name('index');
     Route::get('/{tipo}/{tipo_id}', [ProyectoController::class, 'proyectos'])->name('list');
     Route::get('/{tipo}/{tipo_id}/nuevo', [ProyectoController::class, 'create'])->name('create');
-    Route::post('/{tipo}/{tipo_id}/crear', [ProyectoController::class, 'store'])->name('store');
-    Route::get('/{tipo}/{tipo_id}/view/{proyecto}', [ProyectoController::class, 'opcionesProyecto'])->name('view');
-    Route::get('/{tipo}/{tipo_id}/informacion-general/{proyecto}', [ProyectoController::class, 'show_informacion_general'])->name('informacion.general');
-    Route::get('/{tipo}/{tipo_id}/editar/{proyecto}', [ProyectoController::class, 'edit'])->name('edit');
-    Route::put('/{tipo}/{tipo_id}/actualizar/{proyecto}', [ProyectoController::class, 'update'])->name('update');
-    Route::post('/download-file', [ProyectoController::class, 'downloadFiles'])->name('download.files');
+    Route::post('/{tipo}/{tipo_id}/crear', [ProyectoController::class, 'store'])->name('store')->middleware('cliente.solo.lectura');
+    Route::get('/{tipo}/{tipo_id}/view/{proyecto}', [ProyectoController::class, 'opcionesProyecto'])->name('view')->middleware('acceso.proyecto');
+    Route::get('/{tipo}/{tipo_id}/informacion-general/{proyecto}', [ProyectoController::class, 'show_informacion_general'])->name('informacion.general')->middleware(['acceso.proyecto', 'no.cliente']);
+    Route::get('/{tipo}/{tipo_id}/editar/{proyecto}', [ProyectoController::class, 'edit'])->name('edit')->middleware(['acceso.proyecto', 'cliente.solo.lectura']);
+    Route::put('/{tipo}/{tipo_id}/actualizar/{proyecto}', [ProyectoController::class, 'update'])->name('update')->middleware(['acceso.proyecto', 'cliente.solo.lectura']);
+    Route::post('/download-file', [ProyectoController::class, 'downloadFiles'])->name('download.files')->middleware('cliente.solo.lectura');
     // Adquisiciones
-    Route::group(['prefix' => '/{tipo}/{tipo_id}/adquisiciones/{proyecto}/tipo-adquisicion', 'as' => 'adquisiciones.'], function () {
+    Route::group(['prefix' => '/{tipo}/{tipo_id}/adquisiciones/{proyecto}/tipo-adquisicion', 'as' => 'adquisiciones.', 'middleware' => ['acceso.proyecto', 'cliente.solo.lectura', 'no.cliente']], function () {
         Route::get('/', [AdquisicionController::class, 'index'])->name('menu');
         Route::get('/{tipo_adquisicion}', [AdquisicionController::class, 'tipoAquisicion'])->name('tipo');
         Route::get('/{tipo_adquisicion}/list/{tipo_etapa}', [AdquisicionController::class, 'listTipoAquisicion'])->name('tipo.etapa');
@@ -71,14 +71,14 @@ Route::group(['prefix' => 'proyectos', 'as' => 'proyecto.'], function () {
     });
 
     //** RUTAS PRESUPUESTO */
-    Route::group(['prefix' => '/presupuesto', 'as' => 'presupuesto.'], function () {
+    Route::group(['prefix' => '/presupuesto', 'as' => 'presupuesto.', 'middleware' => ['acceso.proyecto', 'cliente.solo.lectura', 'no.cliente']], function () {
         Route::get('/{proyecto}/home', [PresupuestoController::class, 'index'])->name('index');
         Route::post('{proyecto}/store', [PresupuestoController::class, 'store']);
         Route::put('{proyecto}/actualizar-rubro-presupuesto/{rubroPresupuesto}', [PresupuestoController::class, 'putAjaxRubroPresupuesto']);
     });
 
     //** RUTAS CRONOGRAMA VALORADO */
-    Route::group(['prefix' => '/cronograma', 'as' => 'cronograma.'], function () {
+    Route::group(['prefix' => '/cronograma', 'as' => 'cronograma.', 'middleware' => ['acceso.proyecto', 'cliente.solo.lectura']], function () {
         Route::get('/{proyecto}/home', [CronogramaController::class, 'index'])->name('index');
         Route::get('/{proyecto}/semana/{semana}', [CronogramaController::class, 'editarActividadesSemana'])->name('actividades.semana');
         Route::post('/{proyecto}/semana/{semana}/rubro/{rubro}', [CronogramaController::class, 'storeActividadesDiaSemana'])->name('store.actividad.dias.semana');

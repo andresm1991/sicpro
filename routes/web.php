@@ -50,17 +50,22 @@ Auth::routes(['register' => false]);
 Route::group(['middleware' => ['auth']], function () {
     Route::get('/home', [HomeController::class, 'index'])->name('home');
 
-    require base_path('routes/modules/gerencia.php');
     require base_path('routes/modules/proyectos.php');
     require base_path('routes/modules/sistema.php');
-    require base_path('routes/modules/administrativo.php');
     require base_path('routes/modules/export_pdf.php');
     require base_path('routes/modules/reporteria.php');
-    require base_path('routes/modules/solicitudes.php');
-    require base_path('routes/modules/agenda.php');
-    require base_path('routes/modules/proforma.php');
-    require base_path('routes/modules/marketing.php');
-    require base_path('routes/modules/jp_limpieza.php');
+
+    // Módulos internos sin acceso para el perfil Cliente (deny-ONLY:
+    // el middleware `no.cliente` sólo bloquea a Cliente, el resto pasa igual).
+    Route::group(['middleware' => 'no.cliente'], function () {
+        require base_path('routes/modules/gerencia.php');
+        require base_path('routes/modules/administrativo.php');
+        require base_path('routes/modules/solicitudes.php');
+        require base_path('routes/modules/agenda.php');
+        require base_path('routes/modules/proforma.php');
+        require base_path('routes/modules/marketing.php');
+        require base_path('routes/modules/jp_limpieza.php');
+    });
 
 
     // Perfil Usuario
@@ -70,16 +75,21 @@ Route::group(['middleware' => ['auth']], function () {
     });
 
     //** PETICIONES AJAX **
-    Route::put('/pago_orden_trabajo/{pago}', [AdministrativoController::class, 'pagoOrdenTrabajo']);
-    Route::get('/rubros-presupuesto', [PresupuestoController::class, 'getAjaxRubrosPresupuesto']);
-    Route::put('/actualizar-costo-indirecto/{proyecto}', [PresupuestoController::class, 'putAjaxCostoIndirecto']);
-    Route::get('/actividades-cronograma', [CronogramaController::class, 'getAjaxActividades']);
-    Route::get('/tiempo-permisos', [RecuperacionTiempoController::class, 'getAjaxTiempoPermisosUsuario']);
+    // Bloque interno: deny-ONLY para Cliente (el índice del Cronograma es
+    // server-rendered y no usa estos endpoints; reposiciones vive en el
+    // módulo de solicitudes, también bloqueado para Cliente).
+    Route::group(['middleware' => 'no.cliente'], function () {
+        Route::put('/pago_orden_trabajo/{pago}', [AdministrativoController::class, 'pagoOrdenTrabajo']);
+        Route::get('/rubros-presupuesto', [PresupuestoController::class, 'getAjaxRubrosPresupuesto']);
+        Route::put('/actualizar-costo-indirecto/{proyecto}', [PresupuestoController::class, 'putAjaxCostoIndirecto']);
+        Route::get('/actividades-cronograma', [CronogramaController::class, 'getAjaxActividades']);
+        Route::get('/tiempo-permisos', [RecuperacionTiempoController::class, 'getAjaxTiempoPermisosUsuario']);
 
-    // Eliminar  rubros del presupuesto
-    Route::delete('/eliminar-rubro-presupesto/{rubro}', [PresupuestoController::class, 'destroyAjaxRubroPresupuesto']);
-    Route::delete('/eliminar-categoria-presupesto/{categoria}', [PresupuestoController::class, 'destroyAjaxCategoriaPresupuesto']);
-    Route::get('/filtrar-rubros-presupuesto', [PresupuestoController::class, 'filtrarRubrosPresupuesto']);
+        // Eliminar  rubros del presupuesto
+        Route::delete('/eliminar-rubro-presupesto/{rubro}', [PresupuestoController::class, 'destroyAjaxRubroPresupuesto']);
+        Route::delete('/eliminar-categoria-presupesto/{categoria}', [PresupuestoController::class, 'destroyAjaxCategoriaPresupuesto']);
+        Route::get('/filtrar-rubros-presupuesto', [PresupuestoController::class, 'filtrarRubrosPresupuesto']);
+    });
 
     Route::get('/bancos', [CatalogoDatoController::class, 'getBancos']);
     Route::get('/tipo-cuenta', [CatalogoDatoController::class, 'getTipoCuentas']);
