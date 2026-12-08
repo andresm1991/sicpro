@@ -86,6 +86,17 @@ class Proyecto extends Model
         return $this->hasMany(ProcesoVenta::class, 'proyecto_id');
     }
 
+    /**
+     * Usuarios con acceso al proyecto (perfil Cliente).
+     * El pivote incluye el subproyecto: '' = proyecto completo.
+     */
+    public function usuarios()
+    {
+        return $this->belongsToMany(User::class, 'usuario_proyectos', 'proyecto_id', 'usuario_id')
+            ->withPivot('subproyecto')
+            ->withTimestamps();
+    }
+
     public static function presupuestoValorado($proyectoId)
     {
         return CategoriaPresupuesto::whereHas('rubrosPresupuesto.presupuestoProyectos', function ($query) use ($proyectoId) {

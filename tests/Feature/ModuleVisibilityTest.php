@@ -457,4 +457,34 @@ class ModuleVisibilityTest extends TestCase
 
         $this->assertFalse($operativo->can('reporteria.caja.ver'));
     }
+
+    /**
+     * Test that Cliente only sees its S1 catalog: proyectos + cronograma +
+     * reporteria de adquisiciones, y nada del resto de módulos.
+     */
+    public function test_cliente_only_sees_reporteria_and_cronograma()
+    {
+        $clienteRole = Role::findByName('Cliente');
+        $cliente = User::factory()->create(['usuario' => 'cliente_vis', 'correo' => 'cliente_vis@test.com']);
+        $cliente->assignRole($clienteRole);
+
+        $this->assertTrue($cliente->can('proyectos.ver'));
+        $this->assertTrue($cliente->can('proyectos.cronograma.ver'));
+        $this->assertTrue($cliente->can('reporteria.ver'));
+        $this->assertTrue($cliente->can('reporteria.adquisiciones.ver'));
+
+        $this->assertFalse($cliente->can('proyectos.informacion.ver'));
+        $this->assertFalse($cliente->can('proyectos.adquisiciones.ver'));
+        $this->assertFalse($cliente->can('proyectos.presupuesto.ver'));
+        $this->assertFalse($cliente->can('gerencia.ver'));
+        $this->assertFalse($cliente->can('solicitudes.ver'));
+        $this->assertFalse($cliente->can('marketing.ver'));
+        $this->assertFalse($cliente->can('administrativo.ver'));
+        $this->assertFalse($cliente->can('agenda.ver'));
+        $this->assertFalse($cliente->can('proformas.ver'));
+        $this->assertFalse($cliente->can('sistema.ver'));
+        $this->assertFalse($cliente->can('reporteria.caja.ver'));
+        $this->assertFalse($cliente->can('reporteria.gasolina.ver'));
+        $this->assertFalse($cliente->can('reporteria.solicitudes.ver'));
+    }
 }

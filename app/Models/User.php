@@ -14,6 +14,9 @@ class User extends Authenticatable
 {
     use HasRoles, HasApiTokens, HasFactory, Notifiable;
 
+    /** Perfil de cliente externo: acceso de sólo lectura y acotado a proyectos. */
+    public const ROL_CLIENTE = 'Cliente';
+
     protected $connection = 'mysql';
     protected $table = 'usuarios';
     /**
@@ -52,6 +55,81 @@ class User extends Authenticatable
     public function usuario_tareas()
     {
         return $this->hasMany(UsuarioTarea::class, 'usuario_id');
+    }
+
+    /**
+     * Proyectos habilitados para el usuario.
+     * El pivote equivale a "sin filas = sin acceso" cuando el perfil es Cliente.
+     */
+    public function proyectos()
+    {
+        return $this->belongsToMany(Proyecto::class, 'usuario_proyectos', 'usuario_id', 'proyecto_id')
+            ->withPivot('subproyecto')
+            ->withTimestamps();
+    }
+
+    public function esCliente(): bool
+    {
+        return $this->hasRole(self::ROL_CLIENTE);
+    }
+
+    /**
+     * IDs de los proyectos asignados, sin repetir: el pivote puede tener
+     * varias filas para el mismo proyecto (una por subproyecto).
+     *
+     * @return array<int, int>
+     */
+    public function proyectosPermitidos(): array
+    {
+        return $this->proyectos()->distinct()->pluck('proyectos.id')->all();
+    }
+
+    /**
+     * Subproyectos asignados dentro del proyecto. Lista vacía = proyecto completo.
+     *
+     * @return array<int, string>
+     */
+    public function subproyectosPermitidos(int $proyectoId): array
+    {
+        return $this->proyectos()
+            ->where('proyectos.id', $proyectoId)
+            ->where('usuario_proyectos.subproyecto', '!=', '')
+            ->pluck('usuario_proyectos.subproyecto')
+            ->all();
+    }
+
+    public function tieneAccesoProyectoCompleto(int $proyectoId): bool
+    {
+        return $this->proyectos()
+            ->where('proyectos.id', $proyectoId)
+            ->where('usuario_proyectos.subproyecto', '')
+            ->exists();
+    }
+
+    /**
+     * Autorización de acceso a un proyecto: cualquier perfil interno pasa,
+     * el cliente sólo si el proyecto está en su pivote.
+     */
+    public function puedeVerProyecto(Proyecto $proyecto): bool
+    {
+        return $this->puedeVerProyectoId($proyecto->id);
+    }
+
+    /**
+     * Igual que puedeVerProyecto() pero por id, para documentos que llegan
+     * con un proyecto_id y no con el modelo cargado.
+     */
+    public function puedeVerProyectoId(?int $proyectoId): bool
+    {
+        if (! $this->esCliente()) {
+            return true;
+        }
+
+        if (! $proyectoId) {
+            return false;
+        }
+
+        return $this->proyectos()->where('proyectos.id', $proyectoId)->exists();
     }
 
     public function notifications()

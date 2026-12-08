@@ -33,8 +33,8 @@ class RoleManagementTest extends TestCase
 
         $response->assertOk();
         $response->assertViewIs('sistema.roles.index');
-        // Verify all 6 roles are present
-        foreach (['Administrador', 'Gerencial', 'Operativo', 'Administrativo', 'Marketing', 'Sistema'] as $roleName) {
+        // Verify all 7 roles are present
+        foreach (['Administrador', 'Gerencial', 'Operativo', 'Administrativo', 'Marketing', 'Sistema', 'Cliente'] as $roleName) {
             $response->assertSeeText($roleName);
         }
     }
@@ -51,8 +51,8 @@ class RoleManagementTest extends TestCase
         $response = $this->actingAs($user)->get(route('sistema.roles.index'));
 
         $response->assertOk();
-        // Operativo has exactly 4 permissions per RoleTableSeeder
-        $response->assertSee('4');
+        // Operativo has exactly 8 permissions per RoleTableSeeder
+        $response->assertSee('8');
     }
 
     /**
@@ -121,7 +121,7 @@ class RoleManagementTest extends TestCase
         $user->assignRole($adminRole);
 
         $role = Role::findByName('Operativo');
-        $originalCount = $role->permissions()->count(); // 4
+        $originalCount = $role->permissions()->count(); // 8
 
         // Get all permission IDs to assign
         $allPermissionIds = Permission::whereNotNull('parent_id')->pluck('id')->toArray();

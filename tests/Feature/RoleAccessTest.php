@@ -42,16 +42,45 @@ class RoleAccessTest extends TestCase
 
     /**
      * Test Operativo role has limited permissions.
+     *
+     * Operativo conserva su acceso real al menú del proyecto mediante los
+     * permisos explícitos de sección (S8): información, adquisiciones,
+     * presupuesto y cronograma.
      */
     public function test_operativo_has_limited_permissions()
     {
         $role = Role::findByName('Operativo');
         $this->assertTrue($role->hasPermissionTo('proyectos.ver'));
+        $this->assertTrue($role->hasPermissionTo('proyectos.informacion.ver'));
+        $this->assertTrue($role->hasPermissionTo('proyectos.adquisiciones.ver'));
+        $this->assertTrue($role->hasPermissionTo('proyectos.presupuesto.ver'));
+        $this->assertTrue($role->hasPermissionTo('proyectos.cronograma.ver'));
         $this->assertTrue($role->hasPermissionTo('solicitudes.ver'));
         $this->assertTrue($role->hasPermissionTo('solicitudes.crear'));
         $this->assertTrue($role->hasPermissionTo('agenda.ver'));
+        $this->assertEquals(8, $role->permissions()->count());
         $this->assertFalse($role->hasPermissionTo('proyectos.editar'));
         $this->assertFalse($role->hasPermissionTo('solicitudes.eliminar'));
+        $this->assertFalse($role->hasPermissionTo('reporteria.ver'));
+    }
+
+    /**
+     * Test Cliente role has exactly the S1 read-only catalog: reporteria y
+     * cronograma valorado de sus proyectos asignados, nada más.
+     */
+    public function test_cliente_role_has_exactly_four_read_only_permissions()
+    {
+        $role = Role::findByName('Cliente');
+        $this->assertNotNull($role);
+        $this->assertEqualsCanonicalizing(
+            ['proyectos.ver', 'proyectos.cronograma.ver', 'reporteria.ver', 'reporteria.adquisiciones.ver'],
+            $role->permissions()->pluck('name')->toArray()
+        );
+        $this->assertFalse($role->hasPermissionTo('proyectos.informacion.ver'));
+        $this->assertFalse($role->hasPermissionTo('proyectos.adquisiciones.ver'));
+        $this->assertFalse($role->hasPermissionTo('proyectos.presupuesto.ver'));
+        $this->assertFalse($role->hasPermissionTo('reporteria.caja.ver'));
+        $this->assertFalse($role->hasPermissionTo('sistema.ver'));
     }
 
     /**

@@ -24,6 +24,7 @@ class RoleTableSeeder extends Seeder
             'Administrativo',
             'Marketing',
             'Sistema',
+            'Cliente',
         ];
 
         foreach ($roleNames as $name) {
@@ -53,8 +54,7 @@ class RoleTableSeeder extends Seeder
                 ->orWhere('name', 'like', 'mano_obra%')
                 ->orWhere('name', 'like', 'prestamos%')
                 ->orWhere('name', 'like', 'agenda%')
-                ->orWhere('name', 'like', 'reporteria.ver')
-                ->orWhere('name', 'like', 'reporteria.caja.ver')
+                ->orWhere('name', 'like', 'reporteria.%')
                 ->orWhere('name', 'like', 'marketing%')
                 ->orWhere('name', 'like', 'proformas%')
                 ->orWhere('name', 'like', 'clientes%')
@@ -70,11 +70,15 @@ class RoleTableSeeder extends Seeder
         $gerencial->syncPermissions($gerencialPermissions);
 
         // ============================================================
-        // OPERATIVO: proyectos.ver, solicitudes.ver, solicitudes.crear, agenda.ver
+        // OPERATIVO: proyectos.* (menú del proyecto incluido), solicitudes, agenda
         // ============================================================
         $operativo = Role::findByName('Operativo');
         $operativo->syncPermissions([
             'proyectos.ver',
+            'proyectos.informacion.ver',
+            'proyectos.adquisiciones.ver',
+            'proyectos.presupuesto.ver',
+            'proyectos.cronograma.ver',
             'solicitudes.ver',
             'solicitudes.crear',
             'agenda.ver',
@@ -82,6 +86,8 @@ class RoleTableSeeder extends Seeder
 
         // ============================================================
         // ADMINISTRATIVO: adquisiciones.*, caja.*, proformas.*, clientes.*
+        // Más reporteria.ver + reporteria.caja.ver: es dueño del módulo de
+        // caja y usaba legítimamente el reporte de caja.
         // ============================================================
         $administrativo = Role::findByName('Administrativo');
         $administrativoPermissions = Permission::where(function ($q) {
@@ -94,7 +100,9 @@ class RoleTableSeeder extends Seeder
                 ->orWhere('name', 'like', 'proformas%')
                 ->orWhere('name', 'like', 'clientes%');
         })->pluck('name')->toArray();
-        $administrativo->syncPermissions($administrativoPermissions);
+        $administrativoPermissions[] = 'reporteria.ver';
+        $administrativoPermissions[] = 'reporteria.caja.ver';
+        $administrativo->syncPermissions(array_values(array_unique($administrativoPermissions)));
 
         // ============================================================
         // MARKETING: marketing.*
@@ -109,6 +117,19 @@ class RoleTableSeeder extends Seeder
         // ============================================================
         $sistema = Role::findByName('Sistema');
         $sistema->syncPermissions([]);
+
+        // ============================================================
+        // CLIENTE: cliente externo de sólo lectura. Ve únicamente
+        // Reportería (Adquisiciones) y el Cronograma Valorado, y sólo
+        // sobre los proyectos/subproyectos asignados en usuario_proyectos.
+        // ============================================================
+        $cliente = Role::findByName('Cliente');
+        $cliente->syncPermissions([
+            'proyectos.ver',
+            'proyectos.cronograma.ver',
+            'reporteria.ver',
+            'reporteria.adquisiciones.ver',
+        ]);
 
         app()->make(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
     }

@@ -60,8 +60,15 @@ class SeederIdempotencyTest extends TestCase
         // Permissions should exist
         $this->assertGreaterThanOrEqual(80, Permission::count());
 
-        // Roles should exist
-        $this->assertEquals(6, Role::count());
+        // Roles should exist: the 6 legacy roles plus the Cliente profile (S1)
+        $this->assertEquals(7, Role::count());
+
+        $cliente = Role::findByName('Cliente');
+        $this->assertNotNull($cliente);
+        $this->assertEqualsCanonicalizing(
+            ['proyectos.ver', 'proyectos.cronograma.ver', 'reporteria.ver', 'reporteria.adquisiciones.ver'],
+            $cliente->permissions()->pluck('name')->toArray()
+        );
 
         // Gerencial should have permissions assigned
         $gerencial = Role::findByName('Gerencial');

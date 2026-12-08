@@ -40,6 +40,11 @@ class PermissionTableSeeder extends Seeder
         Permission::firstOrCreate(['name' => 'proyectos.editar', 'guard_name' => 'web'], ['descripcion' => 'Editar proyectos', 'parent_id' => $proyectos->id]);
         Permission::firstOrCreate(['name' => 'proyectos.eliminar', 'guard_name' => 'web'], ['descripcion' => 'Eliminar proyectos', 'parent_id' => $proyectos->id]);
         Permission::firstOrCreate(['name' => 'proyectos.aprobar', 'guard_name' => 'web'], ['descripcion' => 'Aprobar proyectos', 'parent_id' => $proyectos->id]);
+        // Acceso a las secciones del menú de cada proyecto.
+        Permission::firstOrCreate(['name' => 'proyectos.informacion.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver información general del proyecto', 'parent_id' => $proyectos->id]);
+        Permission::firstOrCreate(['name' => 'proyectos.adquisiciones.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver adquisiciones del proyecto', 'parent_id' => $proyectos->id]);
+        Permission::firstOrCreate(['name' => 'proyectos.presupuesto.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver presupuesto del proyecto', 'parent_id' => $proyectos->id]);
+        Permission::firstOrCreate(['name' => 'proyectos.cronograma.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver cronograma valorado del proyecto', 'parent_id' => $proyectos->id]);
 
         // ============================================================
         // SOLICITUDES
@@ -136,6 +141,10 @@ class PermissionTableSeeder extends Seeder
         Permission::firstOrCreate(['name' => 'reporteria.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver reportería', 'parent_id' => $reporteria->id]);
         Permission::firstOrCreate(['name' => 'reporteria.financiero.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver reportes financieros', 'parent_id' => $reporteria->id]);
         Permission::firstOrCreate(['name' => 'reporteria.caja.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver reportes de caja', 'parent_id' => $reporteria->id]);
+        // Un permiso por reporte: permite habilitar reportes sueltos (por ejemplo al perfil Cliente).
+        Permission::firstOrCreate(['name' => 'reporteria.adquisiciones.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver reporte de adquisiciones', 'parent_id' => $reporteria->id]);
+        Permission::firstOrCreate(['name' => 'reporteria.gasolina.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver reporte de gasolina de camioneta', 'parent_id' => $reporteria->id]);
+        Permission::firstOrCreate(['name' => 'reporteria.solicitudes.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver reporte de solicitudes y reposiciones', 'parent_id' => $reporteria->id]);
 
         // ============================================================
         // MARKETING

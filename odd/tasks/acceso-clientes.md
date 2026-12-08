@@ -1,0 +1,116 @@
+# Acceso de CLIENTES externos a SICPRO
+
+Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se le asignen, con acceso únicamente a Reportería (reporte de Adquisiciones) y Cronograma Valorado.
+
+## Specs
+
+- **S1** — "vamos a crear un perfil CLIENTES con accesos que solo va a tener acceso a REPORTERIA Y CRONOGRAMA VALORADO pero solo del proyecto o subproyecto especifico".
+  El rol `Cliente` sólo recibe: `proyectos.ver`, `proyectos.cronograma.ver`, `reporteria.ver`, `reporteria.adquisiciones.ver`. No recibe permisos de adquisiciones, presupuesto, caja, gerencia, agenda, marketing, proformas, jp_limpieza ni sistema.
+- **S2** — "el usuario se creo y se le asigna el perfil pero aqui es donde se debe asignar el proyecto o subproyecto pero esta opcion solo debe aparece cuando se escoga el perfil CLIENTE".
+  En el formulario de usuario (alta y edición) aparece un bloque "Acceso a proyectos" únicamente cuando el perfil seleccionado es `Cliente`; con `Cliente` es obligatorio al menos un proyecto, y cada fila puede llevar subproyecto opcional (vacío = proyecto completo). Al cambiar a otro perfil se borran las asignaciones.
+- **S3** — "en CRONOGRAMA VALORADO hay que olcultar la tabla del final que muestra los valores de CONTEMPLADO y EJECUTADO el CLIENTE no necesita verlo".
+  El bloque `<tfoot>` de totales (presupuesto / contemplado / ejecutado / pendiente de ejecución) no se renderiza para `Cliente`. Se ocultan además los controles de escritura (Agregar Actividad, edición de semanas, borrado) porque el perfil es de sólo lectura.
+- **S4** — "cuando sea este perfil ocultar los modulos al que no tiene el acceso".
+  Cada tarjeta del inicio se muestra según su permiso: Gerencia `gerencia.ver`, Operativo `proyectos.ver`, Comunicación `solicitudes.ver`, Marketing `marketing.ver`, Administrativo `administrativo.ver`, Agenda `agenda.ver`, Proformas `proformas.ver`, Reportes `reporteria.ver`, Sistema `sistema.ver`.
+- **S5** — "como CRONOGRAMA VALORADO esta dentro de operativo->proyectos propios/proyecto operativos->nombre del proyecto hay que olcultar los otros items que no tenga accesos".
+  En el menú del proyecto sólo ve Cronograma Valorado; Información General, Adquisiciones y Presupuesto quedan ocultos para `Cliente`. El listado de proyectos se filtra a los asignados y no muestra "Agregar Proyecto".
+- **S6** — (decisión L2) "ambos el cliente puede tener solo proyecto o proyecto + subproyecto y se filtra por subproyecto cuando este este asignado".
+  Pivote `usuario_proyectos(usuario_id, proyecto_id, subproyecto)` con `subproyecto` vacío = proyecto completo. El filtro por subproyecto se aplica donde el dato existe: reporte de Adquisiciones (`adquisiciones.subproyecto`). `cronograma`, `rubro_cronogramas` y `presupuesto_proyecto` no tienen subproyecto, así que el Cronograma Valorado es siempre a nivel proyecto.
+- **S7** — (decisión L2) "solo adquisiciones".
+  En Reportería el `Cliente` ve únicamente la tarjeta Adquisiciones; gasolina, solicitudes/resposiciones y caja quedan fuera. El reporte se fuerza a sus proyectos y, si tiene subproyectos asignados, a esos subproyectos; se bloquean `GENERAL`, `global` y `comparativo` (agregan datos de otros proyectos).
+- **S12** — (cambio de requerimiento, L8) En el reporte el Cliente ve todas las variantes de `tipo_reporte` menos `comparativo` (vacío, Administrativo, Operativo, Global; Global por defecto), y el selector de subproyecto se carga con los subproyectos del proyecto cuando tiene el proyecto configurado.
+
+- **S11** — (bugs de la vista del cronograma, L7) La vista del Cronograma Valorado debe compilar completa (sin directivas Blade impresas como texto y con las semanas en la cabecera); el Cliente no ve el modal "Agregar Actividades", no tiene links de edición por semana, y sí puede exportar el cronograma a PDF de su proyecto (sin totales), mientras que un proyecto ajeno sigue en 403.
+
+- **S10** — (cambio de requerimiento, L6) El Cliente no ve el campo "Costos indirectos %" ni la línea "Total General" al final del reporte; no ve la campanita de notificaciones; y sí puede abrir los PDF de documentos que enlaza su reporte (mano de obra, orden de trabajo de contratista, recepción), con el mismo alcance por proyecto y subproyecto del reporte.
+
+- **S9** — (cambio de requerimiento, L5) El reporte del Cliente es siempre la variante consolidada de SU proyecto: el select `tipo_reporte` se muestra con la única opción `global` (antes estaba oculto), `global` se acepta cuando el `proyecto` pedido es uno de los asignados, y `comparativo` se rechaza. Si el Cliente tiene un solo proyecto asignado, el proyecto no se elige: se muestra fijo (`disabled` + input oculto), y lo mismo con el subproyecto cuando su pivote tiene uno solo.
+
+- **S8** — (decisión L2) "Normalizar todos los roles".
+  Las tarjetas del inicio, del menú del proyecto y de Reportería se rijen por permiso. Efecto conocido y aceptado: `Operativo` deja de ver la tarjeta Reportes (hoy es un enlace muerto) y conserva su acceso real al menú del proyecto mediante permisos explícitos `proyectos.informacion.ver`, `proyectos.adquisiciones.ver`, `proyectos.presupuesto.ver`, `proyectos.cronograma.ver`.
+
+## Tasks
+
+| ID | Spec | Ruta | Commit |
+| --- | --- | --- | --- |
+| T1 | S1, S6 | Migración `usuario_proyectos`, relaciones y helpers en `User` / `Proyecto` | |
+| T2 | S1, S8 | Permisos nuevos + rol `Cliente` en seeders | |
+| T3 | S1, S6, S7 | `ProyectoPolicy` + `can:view,proyecto` en rutas + bloqueo de escritura | |
+| T4 | S2 | Formulario de usuario: bloque condicional, validación y sync del pivote | |
+| T5 | S4 | Tarjetas del inicio por permiso | |
+| T6 | S5 | Listado y menú del proyecto filtrados | |
+| T7 | S3 | `tfoot` del Cronograma Valorado oculto para `Cliente` | |
+| T8 | S7 | Alcance del reporte de Adquisiciones (pantalla, ajax y PDF/Excel) | |
+| T9 | S1-S8 | Tests de feature y actualización de los existentes | |
+
+## Log
+
+**L1** — Pedido original, textual:
+
+> hola quiero que me ayudes con algo, vamos hacer un acceso para clientes externos a sicpro, la idea es la siguiente vamos a crear un perfil CLIENTES con accesos que solo va a tener acceso a REPORTERIA Y CRONOGRAMA VALORADO pero solo del proyecto o subproyecto especifico, el usuario se creo y se le asigna el perfil pero aqui es donde se debe asignar el proyecto o subproyecto pero esta opcion solo debe aparece cuando se escoga el perfil CLIENTE y en CRONOGRAMA VALORADO hay que olcultar la tabla del final que muestra los valores de CONTEMPLADO y EJECUTADO el CLIENTE no necesita verlo. y cuando sea este perfil ocultar los modulos al que no tiene el acesso y otra cosa como CRONOGRAMA VALORADO esta dentro de operativo->proyectos propios/proyecto operativos->nombre del proyecto hay que olcultar los otros items que no tenga accesos, primero el plan luego codeamos
+
+**L2** — Decisiones del humano (respuestas al plan):
+
+- Proyectos por usuario: "Varios proyectos (multiselección)".
+- Subproyecto: "ambos el cliente puede tener solo proyecto o proyecto + subproyecto y se filtra por subproyecto cuando este este asignado".
+- Reportería: "solo adquisiciones".
+- Roles existentes: "Normalizar todos los roles".
+
+**L3** — Evidencia del modelo de datos (relevamiento):
+
+- No existe pivote usuario–proyecto; `Proyecto` no tiene relación con usuarios.
+- `subproyecto` es `string` nullable en `adquisiciones`, `mano_obra`, `contratistas`; `cronograma`, `rubro_cronogramas` y `presupuesto_proyecto` no lo tienen.
+- `proyectos`, `cronograma` y `reporteria` no tienen middleware de permisos; sólo `sistema.*`. Ocultar en pantalla no protege la URL.
+- `resources/views/home.blade.php` sólo protege 4 de 9 tarjetas.
+- Los hijos del catálogo de proyectos son "Proyectos Propios" y "Proyectos Particulares" (no existe "Proyectos Operativos").
+
+**L4** — Hallazgos y decisiones de implementación:
+
+- `can:view,proyecto` deniega a todos los perfiles salvo Administrador en las rutas cuyo controlador no type-hintea `Proyecto $proyecto`: el parámetro llega como id crudo, Gate no resuelve la policy y el único camino que queda es el bypass de `Gate::before`. Se reemplazó por el middleware `acceso.proyecto` (`App\Http\Middleware\AutorizarAccesoProyecto`), que resuelve el modelo y consulta la misma policy. Regresión pinneada en `tests/Feature/AccesoProyectoTest.php`.
+- El perfil Cliente no puede escribir nada: middleware `cliente.solo.lectura` bloquea todo método no-GET en los grupos de adquisiciones, presupuesto y cronograma, y `abort_if` en las pantallas de edición GET y en `proyecto.create`/`proyecto.store`. También se bloqueó `proyecto.download.files` (POST con ruta de archivo arbitraria del bucket) para no abrir una vía de exfiltración externa.
+- El reporte de Adquisiciones se acota en `App\Support\ReporteAdquisicionesCliente`: proyecto asignado obligatorio, subproyecto asignado cuando el pivote no tiene fila de proyecto completo, y `global`/`comparativo` rechazados. Se aplica en la pantalla (ajax), en `obtener_detalle` y en el PDF/Excel.
+- Cada reporte tiene su permiso (`reporteria.adquisiciones.ver`, `.gasolina.ver`, `.solicitudes.ver`, `.caja.ver`) y cada sección del menú del proyecto también (`proyectos.informacion.ver`, `.adquisiciones.ver`, `.presupuesto.ver`, `.cronograma.ver`). `Operativo` pasa de 4 a 8 permisos para conservar el acceso real que ya tenía a esas pantallas.
+- El Excel queda cerrado para el Cliente (el reporte se publica en PDF) y los desplegables de proveedores/productos/cargos le devuelven listas vacías: ambos son controles del documento `odd/propuestas/portal-clientes.md` (seccion 4). Del mismo documento se ocultan al Cliente el select "Tipo reporte" (global/comparativo) y "Proyecto 2".
+- Verificacion: `php artisan test` → 306 pasaron, 0 fallaron, 1224 aserciones (2 avisos de deprecacion preexistentes de PHP 8.5 en `config/database.php`).
+- Despliegue (PENDIENTE del humano, no ejecutado por el agente): `php artisan migrate --path=database/migrations/2026_10_17_000000_create_usuario_proyectos_table.php` y luego `database/scripts/2026_10_17_acceso_clientes.sql`. **No** correr `db:seed --class=RoleTableSeeder`: la base viva no coincide con el seeder y cambiaria el acceso de cuatro roles de golpe (memoria `sicpro/rbac/seeder-vs-base-viva`). Despues del script: `php artisan permission:cache-reset`.
+- `public/js/user_scripts.js` publicado con `npm run dev` (sincronizado: `diff -r resources/js public/js` limpio).
+
+
+**L5** — Correcciones pedidas por el humano mientras probaba:
+
+> dos cosas veo que no estas usando la url de laragon si no que estas levantando en otro puerto y no deberia ser asi, y segundo algo que me di cuenta y es que cuando el cliente tenga sub proyecto no deberia darle la opcion de seleccionar el proyecto es decir debe cargar directamente el proyecto y sub proyecto sin poder cambiar y tambien veo que esta oculta el tipo reporte pero si debe estar solo con la opcion de global los demas hay que ocultarlos. hagamos esas correciones
+
+- Entorno: el server de prueba en 8090 se apagó; la app se usa en `http://sicpro.test` (Apache de Laragon). El MySQL que corre sobre 3306 es un proceso levantado por el agente sobre el datadir de Laragon porque Laragon no lo tenía iniciado; para que lo administre Laragon hay que bajar ese proceso y darle Start en Laragon.
+- Incidente de diagnóstico: dos 403 consecutivos al probar por curl se debían a que la shell de Windows corrompía los acentos del subproyecto enviado, no a la app. La comparación estricta se mantiene.
+- Verificación con datos reales (usuario `cliente1`, proyecto 17 con un subproyecto): página con proyecto y subproyecto fijos, `tipo_reporte` sólo `Global`, y POST de `global` devuelve 200, `success: true`, 4 filas y totales.
+- Suite: 323 tests, 1381 aserciones, 0 fallos.
+
+**L6** — Pedido textual:
+
+> listo vamos puliendo, ocultemos el campo que esta al final COSTOS INDIRECTOS % y TOTAL GENERAL, tambien ocultemos la campanita de notificaciones, y dale permisos para que el rol cliente pueda ver los PDF ya que en los reportes hay link que hace eso y me salio 403.
+
+- `#form-reporte` lleva `data-es-cliente`; `reportes_scripts.js` saltea el bloque de costos indirectos y total general cuando vale `1`.
+- `partials/header_page.blade.php` no incluye `partials.notificaciones` para el perfil Cliente.
+- `GenerarPdfController::autorizarDocumento($proyectoId, $subproyecto)` valida el pivote; se aplicó a `pdf.recepcion`, `pdf.planificacion.mano.obra` y `pdf.orden.trabajo.contratista`, que dejaron de estar cerrados con `no.cliente`. El mismo guard cubre la ruta `pago.mano.obra`, que llamaba al mismo método y no estaba protegida.
+- Verificado con el usuario real: recepción de su subproyecto 200 `application/pdf`; recepción de otro proyecto 403; contratista del mismo proyecto pero otro subproyecto 403.
+- Suite: 329 pasan, 1 falla transitoria por corte de conexión de MySQL local (`2006 server has gone away`) que pasa aislada; las variables del servidor son holgadas (packet 512MB, timeouts 28800), así que es ruido de la máquina bajo carga, no del código.
+
+**L7** — Pedido textual:
+
+> ok ahora mira cronograma valorado hay errores en la vista
+
+- Causa raíz: en `resources/views/cronograma/index.blade.php` quedó un `@php($solo_lectura = ...)` en línea y más abajo dos bloques `@php ... @endphp`. `BladeCompiler::storePhpBlocks()` usa `/(?<!@)@php(.*?)@endphp/s`: el `@php(` en línea se toma como apertura de bloque y se traga todo hasta el primer `@endphp`, dejando el resto del archivo sin compilar. Efecto visible: `@for`, `@unless` y el `{{-- --}}` salían como texto y la tabla del cronograma quedaba con 3 columnas en vez de 39.
+- Fix: forma de bloque `@php ... @endphp`. Se verificó que ningún otro archivo de `resources/views` mezcla las dos formas.
+- El botón "Exportar a PDF" del cronograma daba 403 al Cliente (el endurecimiento previo había cerrado todos los PDF por id): se quitó `no.cliente` de `pdf.export.cronograma` y `pdf.export.cronograma.actividades.dias`; siguen con `acceso.proyecto` y no muestran totales.
+- El modal de alta de actividades ya no se incluye para el Cliente.
+- Verificado en vivo (proyecto 17): página 200 sin directivas literales, 39 columnas, sin `tfoot`, sin links de edición, sin modal, con botón de PDF; PDF del cronograma 200 `application/pdf`; proyecto ajeno 403.
+- Suite: 333 tests, 1420 aserciones, 0 fallos (sin corte de conexión en esta corrida).
+
+**L8** — Pedido textual:
+
+> vamos con otras modifcaciones, en TIPO de reporte deben estar todos excepto comparativo y cuando el cliente tiene configurado el proyecto deberia poder ver los subproyectos porque no les esta cargando en el selector.
+
+- `tipo_reporte` del Cliente: vacío + Administrativo + Operativo + Global, con Global seleccionado; Comparativo sigue fuera (servidor lo rechaza con mensaje propio).
+- Bug de la precarga: el ajax de subproyectos colgaba del `change` del `select` de proyecto, y para el cliente el proyecto es un `input` oculto, así que nunca se disparaba. Ahora el controlador pasa `$subproyectos_select` (todos los del proyecto si el pivote da proyecto completo, o sólo los permitidos) y la vista los renderiza; además el JS lee el proyecto del hidden cuando no hay select.
+- Defecto encontrado por los tests: `proyectosPermitidos()` devolvía una fila por subproyecto, así que `count() === 1` fallaba con un proyecto y varios subproyectos y la precarga quedaba vacía. Ahora devuelve ids distintos (`distinct()`).
+- Verificado en vivo (usuario 9, proyecto 15 con proyecto completo): `tipo_reporte` con las 4 opciones y Global seleccionado; selector de subproyecto precargado con los subproyectos del proyecto; POST `global` sin subproyecto → 200/4 filas; POST `operativo` con subproyecto → 200/1 fila; `comparativo` → 403 con mensaje.
