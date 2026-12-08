@@ -146,3 +146,10 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
 - `bdd02585` (formulario de usuario), linaje `review-790190f7236b6780`, lente `review-risk`: **aprobado sin hallazgos** en la primera pasada.
 - `5c4b0d63` (rol y permisos), linaje `review-d7464399eb4ada51`, lente `review-risk`: **aprobado** tras una corrección de 6 líneas de diff. Hallazgo CRÍTICO `R1-001`: el comodín `reporteria.%` en el seeder de Gerencial "otorga también `reporteria.financiero.ver`". El hecho es incorrecto (el `whereNotIn` lo excluye), pero la inquietud de fondo es válida: un comodín concede permisos **futuros** sin revisión. Se reemplazó por una lista explícita de los cinco permisos de reportería, sin cambiar el acceso actual de Gerencial.
 - El worktree `C:/laragon/sicpro-review` se eliminó entre reviews y se recrea por commit.
+
+**L13** — Review del commit de tests (`acd84cb3`, linaje `review-2797fb1c121ff7b7`): **detenido por un segundo falso positivo**.
+
+- Lente `review-reliability`. El revisor marcó **BLOCKER** `R3-001`: dice que `AccesoClienteTest:644` afirma que la página de Gerencial contiene "Proyecto 2" sin crear ese proyecto, y que por eso el test falla siempre.
+- **Es falso**: "Proyecto 2" es la **etiqueta** del selector del reporte comparativo (`resources/views/reportes/adquisiciones.blade.php:181`), que está dentro de `@unless (auth()->user()->esCliente())`. El Cliente no la ve (`assertDontSee` pasa) y Gerencial sí (`assertSee` pasa). La suite completa en verde (340 tests) es la prueba directa de que el test no falla.
+- No se presentó corrección: habría implicado reescribir una aserción correcta. El linaje queda detenido con esta evidencia.
+- Balance de los cinco reviews: `48b4d12c` aprobado (con corrección real), `bdd02585` aprobado sin hallazgos, `5c4b0d63` aprobado (con corrección real), `3b203cf3` y `acd84cb3` detenidos por hallazgos que la evidencia desmiente.
