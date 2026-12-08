@@ -132,3 +132,11 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
 - Hallazgo **CRÍTICO R1-001** (confirmado por el refuter): la ruta `proyecto.edit` es GET, así que `cliente.solo.lectura` no la frenaba y el Cliente podía abrir el formulario interno de edición del proyecto (el PUT sí estaba bloqueado). Se reemplazó por `no.cliente` en `edit` y en `update`; el validador dirigido dio por buena la corrección.
 - Hallazgo **advisory R3-001** (no bloqueante, informativo): ese commit no trae tests propios; la cobertura del borde de acceso vive en el commit `acd84cb3`. Se deja como trabajo posterior, no reabre el review.
 - El commit enmendado del worktree de review (`43afddc9`) no es el del branch: la corrección entra al branch como commit propio.
+
+**L11** — Review nativo del commit de reportería (`3b203cf3`, linaje `review-3c2af7c46fb10b4b`): **detenido por un falso positivo documentado**.
+
+- Riesgo medio, lente `review-risk`. El revisor marcó **CRÍTICO** `R1-cliente-global-pdf-export-regression`: afirmó que el nuevo `abort_if(esCliente)` de `GenerarPdfController:836` (variantes `operativo`/`global`/`balance`) bloquea el export del reporte que el Cliente tiene preseleccionado en `global`.
+- **Es falso**: ese `abort_if` vive en `exportarReporteJPLimpieza` (ruta `/exportar-reporte/{tipo}`), enlazada únicamente desde `resources/views/jp_limpieza/reportes/adquisiciones.blade.php`, pantalla que el Cliente no puede abrir (módulo cerrado con `no.cliente`). El export del Cliente usa `pdf.reporte.adquisiciones` (`/generar-pdf/reporte/{tipo}`), permitido para `global`/`operativo`/`administrativo`.
+- Prueba empírica con `cliente1` (proyecto 15): `POST /generar-pdf/reporte/pdf` con `tipo_reporte=global` → **200, `application/pdf`, 151913 bytes**.
+- Se presentó una corrección de aclaración (6 líneas de comentario en el guard de JP Limpieza). El validador dirigido la **rechazó** porque no cambia comportamiento, y dejó el linaje en `escalated`/detenido. Su nota de seguimiento admite la otra vía: "prueba de que el reporte del cliente usa `pdf.reporte.adquisiciones`", que es justamente la evidencia de arriba. No se abre JP Limpieza al Cliente ni se toca el guard para satisfacer un hallazgo incorrecto.
+- El worktree `C:/laragon/sicpro-review` se elimina: no se sigue la ruta de reparación del linaje.
