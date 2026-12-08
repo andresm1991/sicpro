@@ -33,15 +33,15 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
 
 | ID | Spec | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S6 | Migración `usuario_proyectos`, relaciones y helpers en `User` / `Proyecto` | |
-| T2 | S1, S8 | Permisos nuevos + rol `Cliente` en seeders | |
-| T3 | S1, S6, S7 | `ProyectoPolicy` + `can:view,proyecto` en rutas + bloqueo de escritura | |
-| T4 | S2 | Formulario de usuario: bloque condicional, validación y sync del pivote | |
-| T5 | S4 | Tarjetas del inicio por permiso | |
-| T6 | S5 | Listado y menú del proyecto filtrados | |
-| T7 | S3 | `tfoot` del Cronograma Valorado oculto para `Cliente` | |
-| T8 | S7 | Alcance del reporte de Adquisiciones (pantalla, ajax y PDF/Excel) | |
-| T9 | S1-S8 | Tests de feature y actualización de los existentes | |
+| T1 | S1, S6 | Migración `usuario_proyectos`, relaciones y helpers en `User` / `Proyecto` | 5c4b0d63 |
+| T2 | S1, S8 | Permisos nuevos + rol `Cliente` en seeders | 5c4b0d63 |
+| T3 | S1, S6, S7 | `ProyectoPolicy` + `can:view,proyecto` en rutas + bloqueo de escritura | 48b4d12c |
+| T4 | S2 | Formulario de usuario: bloque condicional, validación y sync del pivote | bdd02585 |
+| T5 | S4 | Tarjetas del inicio por permiso | 3b203cf3 |
+| T6 | S5 | Listado y menú del proyecto filtrados | 3b203cf3 |
+| T7 | S3 | `tfoot` del Cronograma Valorado oculto para `Cliente` | 3b203cf3 |
+| T8 | S7 | Alcance del reporte de Adquisiciones (pantalla, ajax y PDF/Excel) | 3b203cf3 |
+| T9 | S1-S8 | Tests de feature y actualización de los existentes | acd84cb3 |
 
 ## Log
 
@@ -114,3 +114,14 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
 - Bug de la precarga: el ajax de subproyectos colgaba del `change` del `select` de proyecto, y para el cliente el proyecto es un `input` oculto, así que nunca se disparaba. Ahora el controlador pasa `$subproyectos_select` (todos los del proyecto si el pivote da proyecto completo, o sólo los permitidos) y la vista los renderiza; además el JS lee el proyecto del hidden cuando no hay select.
 - Defecto encontrado por los tests: `proyectosPermitidos()` devolvía una fila por subproyecto, así que `count() === 1` fallaba con un proyecto y varios subproyectos y la precarga quedaba vacía. Ahora devuelve ids distintos (`distinct()`).
 - Verificado en vivo (usuario 9, proyecto 15 con proyecto completo): `tipo_reporte` con las 4 opciones y Global seleccionado; selector de subproyecto precargado con los subproyectos del proyecto; POST `global` sin subproyecto → 200/4 filas; POST `operativo` con subproyecto → 200/1 fila; `comparativo` → 403 con mensaje.
+**L9** — Cierre y commits:
+
+- Suite completa: **340 tests, 1449 aserciones, 0 fallos** (`php artisan test`, 3m57s, exit 0).
+- El trabajo quedó en cinco unidades revisables sobre `sicpro-laravel`:
+  1. `5c4b0d63` feat(rbac): rol Cliente, pivote, permisos y script de despliegue.
+  2. `48b4d12c` feat(security): policy, middleware de acceso y bloqueo de escritura.
+  3. `3b203cf3` feat(reports): reportería y cronograma acotados, menúes por permiso.
+  4. `bdd02585` feat(users): asignación de proyectos en el formulario de usuario.
+  5. `acd84cb3` test(clientes): cobertura end to end de la feature.
+- El review nativo quedó pendiente en su momento por `lens_context_budget_exceeded`; con los commits ya se puede revisar candidato por candidato (`base-ref HEAD~1 --committed-only`).
+- `odd/propuestas/` sigue sin commitear: es el documento comercial previo, ajeno a este cambio.
