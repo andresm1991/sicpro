@@ -16,18 +16,22 @@
                     </div>
                 @endcan
 
-                <div class="col-sm-3 col-12">
-                    <a href="{{ route('proyecto.index') }}" class="nodo" id="operativo">
-                        <img src="{{ asset('images/svg/constructor.svg') }}" alt="Operativo">
-                        <span>Operativo</span>
-                    </a>
-                </div>
-                <div class="col-sm-3 col-12">
-                    <a href="{{ route('solicitud.index') }}" class="nodo" id="operativo">
-                        <img src="{{ asset('images/svg/solicitud.svg') }}" alt="Operativo">
-                        <span>Comunicación</span>
-                    </a>
-                </div>
+                @can('proyectos.ver')
+                    <div class="col-sm-3 col-12">
+                        <a href="{{ route('proyecto.index') }}" class="nodo" id="operativo">
+                            <img src="{{ asset('images/svg/constructor.svg') }}" alt="Operativo">
+                            <span>Operativo</span>
+                        </a>
+                    </div>
+                @endcan
+                @can('solicitudes.ver')
+                    <div class="col-sm-3 col-12">
+                        <a href="{{ route('solicitud.index') }}" class="nodo" id="operativo">
+                            <img src="{{ asset('images/svg/solicitud.svg') }}" alt="Operativo">
+                            <span>Comunicación</span>
+                        </a>
+                    </div>
+                @endcan
 
                 @can('marketing.ver')
                     <div class="col-sm-3 col-12">
@@ -48,12 +52,14 @@
                     </div>
                 @endcan
 
-                <div class="col-sm-3 col-12">
-                    <a href="{{ route('tarea.index') }}" class="nodo">
-                        <img src="{{ asset('images/svg/lista-de-tareas.svg') }}" alt="Administrativo">
-                        <span>Agenda</span>
-                    </a>
-                </div>
+                @can('agenda.ver')
+                    <div class="col-sm-3 col-12">
+                        <a href="{{ route('tarea.index') }}" class="nodo">
+                            <img src="{{ asset('images/svg/lista-de-tareas.svg') }}" alt="Administrativo">
+                            <span>Agenda</span>
+                        </a>
+                    </div>
+                @endcan
                 @can('proformas.ver')
                     <div class="col-sm-3 col-12">
                         <a href="{{ route('proformas.index') }}" class="nodo">
@@ -63,19 +69,23 @@
                     </div>
                 @endcan
 
-                <div class="col-sm-3 col-12">
-                    <a href="{{ route('reporte.index') }}" class="nodo">
-                        <img src="{{ asset('images/svg/analitica.svg') }}" alt="">
-                        <span>Rerportes</span>
-                    </a>
-                </div>
+                @can('reporteria.ver')
+                    <div class="col-sm-3 col-12">
+                        <a href="{{ route('reporte.index') }}" class="nodo">
+                            <img src="{{ asset('images/svg/analitica.svg') }}" alt="">
+                            <span>Rerportes</span>
+                        </a>
+                    </div>
+                @endcan
 
-                <div class="col-sm-3 col-12">
-                    <a href="{{ route('sistema.index') }}" class="nodo" id="base-datos">
-                        <img src="{{ asset('images/svg/sistema.svg') }}" alt="Base de Datos">
-                        <span>Sistema</span>
-                    </a>
-                </div>
+                @can('sistema.ver')
+                    <div class="col-sm-3 col-12">
+                        <a href="{{ route('sistema.index') }}" class="nodo" id="base-datos">
+                            <img src="{{ asset('images/svg/sistema.svg') }}" alt="Base de Datos">
+                            <span>Sistema</span>
+                        </a>
+                    </div>
+                @endcan
             </div>
         </div>
     </section>

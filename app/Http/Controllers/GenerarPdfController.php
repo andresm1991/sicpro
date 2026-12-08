@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use PDF;
 use App\Support\RangoFechas;
+use App\Support\ReporteAdquisicionesCliente;
 use Carbon\Carbon;
 use App\Models\Tarea;
 use setasign\Fpdi\Fpdi;
@@ -43,6 +44,25 @@ use function PHPUnit\Framework\returnArgument;
 
 class GenerarPdfController extends Controller
 {
+    /**
+     * Alcance de un documento PDF para el perfil Cliente.
+     *
+     * El cliente abre estos PDF desde los enlaces del reporte, pero puede
+     * cambiar el id en la URL; se valida contra el pivote igual que el reporte.
+     */
+    private function autorizarDocumento(?int $proyectoId, ?string $subproyecto): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user->puedeVerProyectoId($proyectoId), 403);
+
+        if (! $user->esCliente() || $user->tieneAccesoProyectoCompleto((int) $proyectoId)) {
+            return;
+        }
+
+        abort_unless(in_array((string) $subproyecto, $user->subproyectosPermitidos((int) $proyectoId), true), 403);
+    }
+
     public function generarPdfPedido(Adquisicion $pedido)
     {
         $informacion_empresa = CatalogoDato::getChildrenCatalogo('informacion.general');
@@ -94,6 +114,9 @@ class GenerarPdfController extends Controller
 
     public function generarPdfRecepcion(Adquisicion $pedido)
     {
+        // El perfil Cliente abre este PDF desde su reporte: sólo de su proyecto y subproyecto.
+        $this->autorizarDocumento($pedido->proyecto_id, $pedido->subproyecto);
+
         $informacion_empresa = CatalogoDato::getChildrenCatalogo('informacion.general');
         $order_recepcion = OrdenRecepcion::where('adquisicion_id', $pedido->id)->first();
         if (!isset($order_recepcion) || !$order_recepcion->completado) {
@@ -171,6 +194,9 @@ class GenerarPdfController extends Controller
 
     public function planificacionManoObraPDF(ManoObra $mano_obra, $pago = false)
     {
+        // El perfil Cliente abre este PDF desde su reporte: sólo de su proyecto y subproyecto.
+        $this->autorizarDocumento($mano_obra->proyecto_id, $mano_obra->subproyecto);
+
         // Obtener todos los registros de mano de obra y agruparlos por proveedor y fechas
         $detalles = DetalleManoObra::select('detalle_mano_obra.*') // Selecciona todas las columnas de detalle_mano_obras
             ->join('proveedores', 'detalle_mano_obra.proveedor_id', '=', 'proveedores.id') // Une con la tabla proveedores
@@ -277,6 +303,9 @@ class GenerarPdfController extends Controller
 
     public function ordenTrabajoContratistaPDF(Contratista $orden_trabajo)
     {
+        // El perfil Cliente abre este PDF desde su reporte: sólo de su proyecto y subproyecto.
+        $this->autorizarDocumento($orden_trabajo->proyecto_id, $orden_trabajo->subproyecto);
+
         $logo_base64 = $this->logoBase64();
 
         $pagos = $orden_trabajo->pagosOrdenTrabajoContratista;
@@ -478,6 +507,15 @@ class GenerarPdfController extends Controller
      */
     public function reportAdquisiciones(Request $request, $tipo_reporte)
     {
+        // El perfil Cliente sólo exporta el reporte de sus proyectos/subproyectos.
+        $user = auth()->user();
+        ReporteAdquisicionesCliente::normalizar($user, $request);
+        $motivoRechazo = ReporteAdquisicionesCliente::motivoDeRechazo($user, $request);
+        abort_if($motivoRechazo !== null, 403, (string) $motivoRechazo);
+
+        // El Excel es de uso interno: el cliente trabaja con el PDF.
+        abort_if(auth()->user()->esCliente() && $tipo_reporte === 'excel', 403, 'El perfil Cliente no descarga el reporte en Excel.');
+
         $request->validate([
             'costos_indirectos' => 'nullable|numeric|min:0|max:99.99',
         ]);
@@ -788,6 +826,15 @@ class GenerarPdfController extends Controller
         // en el JS de la pantalla, aca se corta el POST directo.
         if ($export == 'excel' && in_array($tipo_reporte, ['global', 'balance'], true)) {
             return back()->with('error', 'Lo sentimos, no es posible generar el excel de este reporte. Genera el pdf.');
+        }
+
+        // El perfil Cliente no exporta los reportes de JP Limpieza (documento
+        // interno global). Va aca y no en `no.cliente`: ningun rechazo consulta
+        // la base (pinneado en ReporteJPLimpiezaExportTest) y el middleware si
+        // lo haria al resolver el rol. Solo cubre lo que despacha: un tipo
+        // desconocido o ausente cae al `back()` final sin consultar nada.
+        if (in_array($tipo_reporte, ['operativo', 'global', 'balance'], true)) {
+            abort_if($request->user()?->esCliente(), 403, 'El perfil Cliente no tiene acceso a este reporte.');
         }
 
         if ($tipo_reporte == 'operativo') {

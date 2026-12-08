@@ -8,11 +8,13 @@
         @include('partials.alerts')
         <div class="container">
             <div class="row align-items-center">
-                <div class="col-sm-12 text-center">
-                    <a href="{{ route('proyecto.create', ['tipo' => $tipo, 'tipo_id' => $tipo_id]) }}"
-                        class="btn btn-dark btn-h50">Agregar
-                        Proyecto </a>
-                </div>
+                @unless (auth()->user()->esCliente())
+                    <div class="col-sm-12 text-center">
+                        <a href="{{ route('proyecto.create', ['tipo' => $tipo, 'tipo_id' => $tipo_id]) }}"
+                            class="btn btn-dark btn-h50">Agregar
+                            Proyecto </a>
+                    </div>
+                @endunless
                 @forelse ($proyectos as $proyecto)
                     <div class="content-card">
                         <div class="card neumorphism ">

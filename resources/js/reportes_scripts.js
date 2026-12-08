@@ -446,7 +446,8 @@ $(function () {
     });
 
     $('select[name=proyecto], select[name=tipo]').on('change', function () {
-        let proyectoId = $('select[name=proyecto]').val();
+        // Para el perfil Cliente el proyecto es un input oculto (no hay select que cambie).
+        let proyectoId = $('select[name=proyecto]').val() || $('input[name=proyecto]').val();
         let tipoId = $('select[name=tipo]').val() || 0;
         let tipoReporte = $('select[name=tipo_reporte]').val();
 
@@ -1595,13 +1596,18 @@ $(function () {
         html += `<div class="text-right mb-4">
                     <h3>Total General Proyecto: <span class="badge badge-primary" id="total-general-proyecto">${formatearUSD(totalGeneral)}</span></h3>
                 </div>`;
-        html += `<div class="text-right mb-4">
-                    <h3>Costos indirectos %: <input type="text" id="costos-indirectos" name="costos_indirectos" class="form-control d-inline-block w-auto solo-numeros" placeholder="0%"></h3>
-                </div>`;
-        html += `<div class="text-right mb-4">
-                    <h3>Total General: <span class="badge badge-primary" id="total-general">${formatearUSD(totalGeneral)}</span></h3>
-                    <input type="hidden" id="total-general-hidden" name="total_general" value="${totalGeneral}">
-                </div>`;
+        const esClienteAcceso = String($('#form-reporte').data('es-cliente')) === '1';
+
+        // El Cliente no ve el porcentaje de costos indirectos ni el total general.
+        if (!esClienteAcceso) {
+            html += `<div class="text-right mb-4">
+                        <h3>Costos indirectos %: <input type="text" id="costos-indirectos" name="costos_indirectos" class="form-control d-inline-block w-auto solo-numeros" placeholder="0%"></h3>
+                    </div>`;
+            html += `<div class="text-right mb-4">
+                        <h3>Total General: <span class="badge badge-primary" id="total-general">${formatearUSD(totalGeneral)}</span></h3>
+                        <input type="hidden" id="total-general-hidden" name="total_general" value="${totalGeneral}">
+                    </div>`;
+        }
 
         // Usar .html() para reemplazar el contenido, no .append()
         $('#table-view-reporte').html(html);

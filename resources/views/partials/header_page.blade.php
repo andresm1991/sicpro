@@ -36,7 +36,10 @@
             </div>
 
             <div class="col-2 d-flex justify-content-end">
-                @include('partials.notificaciones')
+                {{-- El perfil Cliente no recibe notificaciones internas: sin campanita. --}}
+                @unless (auth()->user()->esCliente())
+                    @include('partials.notificaciones')
+                @endunless
             </div>
 
             <div class="col-2">

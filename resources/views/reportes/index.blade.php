@@ -7,33 +7,41 @@
     <section>
         <div class="container d-flex align-items-center justify-content-center full-height">
             <div class="row">
-                <div class="max-auto">
-                    <a href="{{ route('reporte.adquisiciones') }}" class="nodo">
-                        <img src="{{ asset('images/icons/adquisicion.png') }}" alt="">
-                        <span>Adquisiciones</span>
-                    </a>
-                </div>
+                @can('reporteria.adquisiciones.ver')
+                    <div class="max-auto">
+                        <a href="{{ route('reporte.adquisiciones') }}" class="nodo">
+                            <img src="{{ asset('images/icons/adquisicion.png') }}" alt="">
+                            <span>Adquisiciones</span>
+                        </a>
+                    </div>
+                @endcan
 
-                <div class="max-auto">
-                    <a href="{{ route('reporte.gasolina.camioneta') }}" class="nodo">
-                        <img src="{{ asset('images/svg/gasolina.svg') }}" alt="">
-                        <span>Gasolina camioneta</span>
-                    </a>
-                </div>
+                @can('reporteria.gasolina.ver')
+                    <div class="max-auto">
+                        <a href="{{ route('reporte.gasolina.camioneta') }}" class="nodo">
+                            <img src="{{ asset('images/svg/gasolina.svg') }}" alt="">
+                            <span>Gasolina camioneta</span>
+                        </a>
+                    </div>
+                @endcan
 
-                <div class="max-auto">
-                    <a href="{{ route('reporte.eventualidades') }}" class="nodo">
-                        <img src="{{ asset('images/svg/reporte.svg') }}" alt="">
-                        <span>Solicitudes & resposiciones</span>
-                    </a>
-                </div>
+                @can('reporteria.solicitudes.ver')
+                    <div class="max-auto">
+                        <a href="{{ route('reporte.eventualidades') }}" class="nodo">
+                            <img src="{{ asset('images/svg/reporte.svg') }}" alt="">
+                            <span>Solicitudes & resposiciones</span>
+                        </a>
+                    </div>
+                @endcan
 
-                <div class="max-auto">
-                    <a href="{{ route('reporte.caja') }}" class="nodo">
-                        <img src="{{ asset('images/svg/flujo-de-dinero.svg') }}" alt="">
-                        <span>Caja</span>
-                    </a>
-                </div>
+                @can('reporteria.caja.ver')
+                    <div class="max-auto">
+                        <a href="{{ route('reporte.caja') }}" class="nodo">
+                            <img src="{{ asset('images/svg/flujo-de-dinero.svg') }}" alt="">
+                            <span>Caja</span>
+                        </a>
+                    </div>
+                @endcan
 
 
             </div>

@@ -13,6 +13,8 @@
                 'enctype' => 'multipart/form-data',
                 'id' => 'form-reporte',
                 'target' => '_blank',
+                // Lo lee reportes_scripts.js para no mostrar costos indirectos ni el total general al Cliente.
+                'data-es-cliente' => auth()->user()->esCliente() ? '1' : '0',
             ]) !!}
 
             <div class="card">
@@ -25,9 +27,12 @@
                                 <button type="button" class="btn btn-dark form-group generar-reporte"
                                     data-action="pdf">Exportar a
                                     pdf</button>
-                                <button type="button" class="btn btn-dark form-group generar-reporte"
-                                    data-action="excel">Exportar a
-                                    excel</button>
+                                @unless (auth()->user()->esCliente())
+                                    {{-- El cliente trabaja con el PDF: el Excel de uso interno queda cerrado. --}}
+                                    <button type="button" class="btn btn-dark form-group generar-reporte"
+                                        data-action="excel">Exportar a
+                                        excel</button>
+                                @endunless
                             </div>
                         </div>
                     </li>
@@ -68,12 +73,25 @@
 
                         <div class="form-group col-sm-4">
                             <label for="" class="col-form-label">Proyecto </label>
-                            {{ Form::select('proyecto', $proyectos, '', ['class' => 'form-control', 'data-placeholder' => 'seleccione proyecto', 'data-allow-clear' => 'true']) }}
+                            @if ($proyecto_fijo)
+                                {{-- El cliente trabaja sobre lo que tiene asignado: no elige. --}}
+                                {{ Form::select('proyecto', [$proyecto_fijo['id'] => $proyecto_fijo['nombre']], $proyecto_fijo['id'], ['class' => 'form-control', 'disabled' => 'disabled']) }}
+                                {{ Form::hidden('proyecto', $proyecto_fijo['id']) }}
+                            @else
+                                {{ Form::select('proyecto', $proyectos, '', ['class' => 'form-control', 'data-placeholder' => 'seleccione proyecto', 'data-allow-clear' => 'true']) }}
+                            @endif
                         </div>
 
                         <div class="form-group col-sm-4">
                             <label for="" class="col-form-label">SubProyecto </label>
-                            {{ Form::select('subproyecto', [], '', ['class' => 'form-control', 'data-placeholder' => 'seleccione subproyecto', 'data-allow-clear' => 'true']) }}
+                            @if ($subproyecto_fijo)
+                                {{ Form::select('subproyecto', [$subproyecto_fijo => $subproyecto_fijo], $subproyecto_fijo, ['class' => 'form-control', 'disabled' => 'disabled']) }}
+                                {{ Form::hidden('subproyecto', $subproyecto_fijo) }}
+                            @else
+                                {{-- Para el Cliente las opciones vienen del servidor: su proyecto es un hidden
+                                     y el ajax que las carga no se dispara. --}}
+                                {{ Form::select('subproyecto', ['' => ''] + $subproyectos_select, '', ['class' => 'form-control', 'data-placeholder' => 'seleccione subproyecto', 'data-allow-clear' => 'true']) }}
+                            @endif
                         </div>
 
                         <div class="form-group col-sm-4">
@@ -86,20 +104,23 @@
                             {{ Form::select('tipo', $tipoAdquisiciones, '', ['class' => 'form-control', 'data-placeholder' => 'seleccione tipo', 'data-allow-clear' => 'true']) }}
                         </div>
 
-                        <div class="form-group col-sm-4">
-                            <label for="" class="col-form-label">Proveedores </label>
-                            {{ Form::select('proveedor', [], '', ['class' => 'form-control', 'data-placeholder' => 'seleccione proveedor', 'data-allow-clear' => 'true']) }}
-                        </div>
+                        @unless (auth()->user()->esCliente())
+                            {{-- Los listados de proveedores, productos y cargos son de toda la empresa. --}}
+                            <div class="form-group col-sm-4">
+                                <label for="" class="col-form-label">Proveedores </label>
+                                {{ Form::select('proveedor', [], '', ['class' => 'form-control', 'data-placeholder' => 'seleccione proveedor', 'data-allow-clear' => 'true']) }}
+                            </div>
 
-                        <div class="form-group col-sm-4">
-                            <label for="" class="col-form-label">Productos </label>
-                            {{ Form::select('producto', [], '', ['class' => 'form-control select2-tag', 'data-placeholder' => 'seleccione o ingrese producto', 'data-allow-clear' => 'true']) }}
-                        </div>
+                            <div class="form-group col-sm-4">
+                                <label for="" class="col-form-label">Productos </label>
+                                {{ Form::select('producto', [], '', ['class' => 'form-control select2-tag', 'data-placeholder' => 'seleccione o ingrese producto', 'data-allow-clear' => 'true']) }}
+                            </div>
 
-                        <div class="form-group col-sm-4">
-                            <label for="" class="col-form-label">Cargos </label>
-                            {{ Form::select('cargo', [], '', ['class' => 'form-control', 'data-placeholder' => 'seleccione cargo', 'data-allow-clear' => 'true']) }}
-                        </div>
+                            <div class="form-group col-sm-4">
+                                <label for="" class="col-form-label">Cargos </label>
+                                {{ Form::select('cargo', [], '', ['class' => 'form-control', 'data-placeholder' => 'seleccione cargo', 'data-allow-clear' => 'true']) }}
+                            </div>
+                        @endunless
 
                         <div class="form-group col-sm-4">
                             <label for="" class="col-form-label">Necesidad </label>
@@ -111,20 +132,38 @@
                             {{ Form::select('costo', $tipoCostos, '', ['class' => 'form-control', 'data-placeholder' => 'seleccione costo', 'data-allow-clear' => 'true']) }}
                         </div>
 
-                        <div class="form-group col-sm-4">
-                            <label for="" class="col-form-label">Tipo reporte </label>
-                            {{ Form::select(
-                                'tipo_reporte',
-                                ['' => ''] + [
-                                    'administrativo' => 'Administrativo',
-                                    'operativo' => 'Operativo',
-                                    'global' => 'Global',
-                                    'comparativo' => 'Comparativo',
-                                ],
-                                '',
-                                ['class' => 'form-control', 'data-placeholder' => 'Seleccione tipo reporte', 'data-allow-clear' => 'true'],
-                            ) }}
-                        </div>
+                        @if (auth()->user()->esCliente())
+                            {{-- El cliente sólo tiene la variante consolidada de SU proyecto. --}}
+                            <div class="form-group col-sm-4">
+                                <label for="" class="col-form-label">Tipo reporte </label>
+                                {{-- El comparativo necesita dos proyectos: no aplica al perfil Cliente. --}}
+                                {{ Form::select(
+                                    'tipo_reporte',
+                                    ['' => ''] + [
+                                        'administrativo' => 'Administrativo',
+                                        'operativo' => 'Operativo',
+                                        'global' => 'Global',
+                                    ],
+                                    'global',
+                                    ['class' => 'form-control'],
+                                ) }}
+                            </div>
+                        @else
+                            <div class="form-group col-sm-4">
+                                <label for="" class="col-form-label">Tipo reporte </label>
+                                {{ Form::select(
+                                    'tipo_reporte',
+                                    ['' => ''] + [
+                                        'administrativo' => 'Administrativo',
+                                        'operativo' => 'Operativo',
+                                        'global' => 'Global',
+                                        'comparativo' => 'Comparativo',
+                                    ],
+                                    '',
+                                    ['class' => 'form-control', 'data-placeholder' => 'Seleccione tipo reporte', 'data-allow-clear' => 'true'],
+                                ) }}
+                            </div>
+                        @endif
 
                         <div class="form-group col-sm-4">
                             <label for="" class="col-form-label">Forma Pago </label>
@@ -137,10 +176,12 @@
                             </select>
                         </div>
 
-                        <div class="form-group col-sm-4" id="contenedor-proyecto-2">
-                            <label for="" class="col-form-label">Proyecto 2 </label>
-                            {{ Form::select('proyecto_2', $proyectos, '', ['class' => 'form-control', 'data-placeholder' => 'seleccione proyecto', 'data-allow-clear' => 'true']) }}
-                        </div>
+                        @unless (auth()->user()->esCliente())
+                            <div class="form-group col-sm-4" id="contenedor-proyecto-2">
+                                <label for="" class="col-form-label">Proyecto 2 </label>
+                                {{ Form::select('proyecto_2', $proyectos, '', ['class' => 'form-control', 'data-placeholder' => 'seleccione proyecto', 'data-allow-clear' => 'true']) }}
+                            </div>
+                        @endunless
                     </div>
                     <div id="table-view-reporte"></div>
                 </div> {{-- end div car body --}}

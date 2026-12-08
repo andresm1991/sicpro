@@ -5,6 +5,9 @@
 @section('content')
     @include('partials.header_page')
     @include('partials.alerts')
+    @php
+        $solo_lectura = auth()->user()->esCliente();
+    @endphp
     <section class="content" style="padding-bottom: 20px; margin:15px;">
         <div class="">
             <div class="card">
@@ -18,10 +21,12 @@
                         <div class="col-md-4 col-12">
                             <div class="form-group">
                                 <div class="d-flex">
-                                    <a href="javascript:void(0);" class="btn btn-dark btn-sm mr-2" data-toggle="modal"
-                                        data-backdrop="static" data-keyboard="false" data-target="#modalRubroCronograma">
-                                        <i class="fa-light fa-plus"></i> Agregar Actividad
-                                    </a>
+                                    @unless (auth()->user()->esCliente())
+                                        <a href="javascript:void(0);" class="btn btn-dark btn-sm mr-2" data-toggle="modal"
+                                            data-backdrop="static" data-keyboard="false" data-target="#modalRubroCronograma">
+                                            <i class="fa-light fa-plus"></i> Agregar Actividad
+                                        </a>
+                                    @endunless
                                     <a href="{{ route('pdf.export.cronograma', $proyecto->id) }}"
                                         class="btn btn-secondary btn-sm mr-2" target="_blank">
                                         <i class="fa-light fa-file-export"></i> Exportar a PDF
@@ -48,8 +53,12 @@
                                     @for ($i = 1; $i <= $plazo_semanas; $i++)
                                         <th class="text-center {{ $proyecto->semanas_transcurridas == $i ? 'pintar-semana-en-curso' : '' }}"
                                             data-semana={{ $i }}>
-                                            <a
-                                                href="{{ route('proyecto.cronograma.actividades.semana', ['proyecto' => $proyecto, 'semana' => $i]) }}">{{ $i }}</a>
+                                            @unless (auth()->user()->esCliente())
+                                                <a
+                                                    href="{{ route('proyecto.cronograma.actividades.semana', ['proyecto' => $proyecto, 'semana' => $i]) }}">{{ $i }}</a>
+                                            @else
+                                                {{ $i }}
+                                            @endunless
                                         </th>
                                     @endfor
                                 </tr>
@@ -61,16 +70,16 @@
                                 @forelse ($cronograma as $index => $rubro)
                                     <tr id="{{ $index }}">
                                         <td class="aling-middle">{{ $nro }}</td>
-                                        <td class="aling-middle editar-actividad" id="{{ $rubro['rubro_cronograma_id'] }}"
-                                            style="cursor: pointer;">
+                                        <td class="aling-middle{{ $solo_lectura ? '' : ' editar-actividad' }}" id="{{ $rubro['rubro_cronograma_id'] }}"
+                                            style="cursor: {{ $solo_lectura ? 'default' : 'pointer' }};">
                                             {{ $rubro['rubro_cronograma_nombre'] }}
                                         </td>
                                         @for ($i = 1; $i <= $plazo_semanas; $i++)
-                                            <td class="aling-middle text-center editar-rubro {{ isset($rubro['semanas'][$i]) ? 'pintado_pendiente' : '' }}"
+                                            <td class="aling-middle text-center{{ $solo_lectura ? '' : ' editar-rubro' }} {{ isset($rubro['semanas'][$i]) ? 'pintado_pendiente' : '' }}"
                                                 data-dias="{{ isset($rubro['semanas'][$i]) ? implode(', ', $rubro['semanas'][$i]) : '' }}"
                                                 data-rubro="{{ isset($rubro['semanas'][$i]) ? $rubro['rubro_cronograma_id'] : '' }}"
                                                 data-semana="{{ isset($rubro['semanas'][$i]) ? $i : '' }}"
-                                                style="cursor:pointer;">
+                                                style="cursor:{{ $solo_lectura ? 'default' : 'pointer' }};">
                                                 @if (isset($rubro['semanas'][$i]))
                                                     {{ $nro }}
                                                 @else
@@ -89,6 +98,7 @@
                                     </tr>
                                 @endforelse
                             </tbody>
+                            @unless (auth()->user()->esCliente())
                             <tfoot>
                                 <table class="table table-bordered ">
                                     <tr>
@@ -142,6 +152,7 @@
 
                                 </table>
                             </tfoot>
+                            @endunless
                         </table>
                     </div>
                 </div>
@@ -150,12 +161,15 @@
     </section>
 @endsection
 
-@include('modals.rubro_cronograma_modal', [
-    'plazo_semanas',
-    $plazo_semanas,
-    'rubros_cronograma',
-    $rubros_cronograma,
-])
+@unless ($solo_lectura)
+    {{-- El perfil Cliente es de sólo lectura: no se incluye el modal de alta de actividades. --}}
+    @include('modals.rubro_cronograma_modal', [
+        'plazo_semanas',
+        $plazo_semanas,
+        'rubros_cronograma',
+        $rubros_cronograma,
+    ])
+@endunless
 
 @section('scripts')
     <script src="{{ asset_version('js/cronograma_scripts.js') }}" type="module"></script>

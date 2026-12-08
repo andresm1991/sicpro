@@ -19,6 +19,7 @@ use App\Models\Solicitud;
 use App\Models\User;
 use Carbon\Carbon;
 use App\Http\Controllers\Concerns\GuardaRevisionCaja;
+use App\Support\ReporteAdquisicionesCliente;
 
 class ReporteriaController extends Controller
 {
@@ -49,10 +50,50 @@ class ReporteriaController extends Controller
             ['name' => 'Adquisiciones', 'url' => ''],
         ];
 
-        $proyectos = Proyecto::orderBy('nombre_proyecto', 'asc')->pluck('nombre_proyecto', 'id')->prepend('', '');
-        $proyectos = $proyectos->toArray(); // Convertir a array
-        $proyectos['0'] = 'GENERAL'; // Añadir el nuevo elemento al final
+        $proyectos = Proyecto::orderBy('nombre_proyecto', 'asc');
+
+        // El perfil Cliente sólo ve sus proyectos y no tiene el agregado GENERAL.
+        $es_cliente = auth()->user()->esCliente();
+        if ($es_cliente) {
+            $proyectos->whereIn('id', auth()->user()->proyectosPermitidos());
+        }
+
+        $proyectos = $proyectos->pluck('nombre_proyecto', 'id')->prepend('', '')->toArray();
+        if (! $es_cliente) {
+            $proyectos['0'] = 'GENERAL'; // Añadir el nuevo elemento al final
+        }
         $proyectos = collect($proyectos); // Convertir nuevamente a colección si es necesario
+
+        // Si el cliente tiene un solo proyecto (y un solo subproyecto), no elige: se fija.
+        $proyecto_fijo = null;
+        $subproyecto_fijo = null;
+        $subproyectos_select = [];
+        if ($es_cliente) {
+            $permitidos = auth()->user()->proyectosPermitidos();
+
+            if (count($permitidos) === 1) {
+                $proyecto_fijo = [
+                    'id' => $permitidos[0],
+                    'nombre' => Proyecto::whereKey($permitidos[0])->value('nombre_proyecto'),
+                ];
+
+                $completo = auth()->user()->tieneAccesoProyectoCompleto($permitidos[0]);
+
+                if (! $completo) {
+                    $subproyectos = auth()->user()->subproyectosPermitidos($permitidos[0]);
+                    $subproyecto_fijo = count($subproyectos) === 1 ? $subproyectos[0] : null;
+                }
+
+                // El proyecto llega como hidden: el ajax de subproyectos no se dispara,
+                // así que las opciones se cargan ya en el servidor.
+                $subproyectos_select = $completo
+                    ? Proyecto::whereKey($permitidos[0])->first()->subproyectos_unicos->except([''])->all()
+                    : array_combine(
+                        auth()->user()->subproyectosPermitidos($permitidos[0]),
+                        auth()->user()->subproyectosPermitidos($permitidos[0])
+                    );
+            }
+        }
 
         //$proyectos = Proyecto::pluck('nombre_proyecto', 'id')->prepend('', '');
         $etapas = CatalogoDato::getChildrenCatalogo('menu.adquisiciones')->pluck('descripcion', 'id')->prepend('', '');
@@ -60,12 +101,20 @@ class ReporteriaController extends Controller
         $necesidades = DiccionarioPalabra::pluck('palabra', 'palabra')->prepend('', '');
         $tipoCostos = getTipoCostosProyecto();
 
-        return view('reportes.adquisiciones', compact('title_page', 'breadcrumbs', 'proyectos', 'etapas', 'tipoAdquisiciones', 'necesidades', 'tipoCostos'));
+        return view('reportes.adquisiciones', compact('title_page', 'breadcrumbs', 'proyectos', 'etapas', 'tipoAdquisiciones', 'necesidades', 'tipoCostos', 'proyecto_fijo', 'subproyecto_fijo', 'subproyectos_select'));
     }
 
     public function filtroReportesAdquisiciones(Request $request)
     {
         if ($request->ajax()) {
+            // Proveedores, productos y cargos son listados de toda la empresa: el cliente no los recibe.
+            if (auth()->user()->esCliente()) {
+                return response()->json([
+                    'success' => true,
+                    'result' => ['subproyecto' => null, 'proveedores' => [], 'productos' => [], 'cargos' => []],
+                ]);
+            }
+
             $tipo = $request->input('tipo');
             $result = ['subproyecto' => null, 'proveedores' => null, 'productos' => null, 'cargos' => null];
 
@@ -104,6 +153,15 @@ class ReporteriaController extends Controller
     {
         if ($request->ajax()) {
             $proyectoId = $request->proyecto;
+            $user = auth()->user();
+
+            // Un cliente externo no puede espiar los subproyectos de otro proyecto.
+            if ($user->esCliente() && ! in_array((int) $proyectoId, $user->proyectosPermitidos(), true)) {
+                return response()->json([
+                    'success' => true,
+                    'subproyectos' => collect()->prepend('', ''),
+                ]);
+            }
             // El JS manda los dos ids en el path (subproyectos/{proyecto}/{tipo}) y
             // input() no ve los parametros de ruta: con input('tipo') la rama por
             // tipo nunca corria y el desplegable ignoraba el tipo elegido.
@@ -168,19 +226,38 @@ class ReporteriaController extends Controller
                 })->prepend('', '');
             }
 
+            // El perfil Cliente sólo elige entre los subproyectos que tiene asignados.
+            if ($user->esCliente() && ! $user->tieneAccesoProyectoCompleto((int) $proyectoId)) {
+                $permitidos = $user->subproyectosPermitidos((int) $proyectoId);
+                $subproyecto = collect($subproyecto)
+                    ->filter(function ($etiqueta, $valor) use ($permitidos) {
+                        return in_array($valor, $permitidos, true);
+                    })
+                    ->prepend('', '');
+            }
+
             return response()->json([
                 'success' => true,
                 'subproyectos' => $subproyecto,
             ]);
         }
     }
-
     /**
      * Método para visualizar el reporte de adquisiciones
      * @return \Illuminate\Http\Response
      */
     public function visualizarReporteAdquisiciones(Request $request)
     {
+        $user = auth()->user();
+        ReporteAdquisicionesCliente::normalizar($user, $request);
+
+        if ($motivo = ReporteAdquisicionesCliente::motivoDeRechazo($user, $request)) {
+            return response()->json([
+                'success' => false,
+                'mensaje' => $motivo,
+            ], 403);
+        }
+
         try {
             $tipo = $request->input('tipo');
             $tipo_reporte = $request->input('tipo_reporte');
@@ -376,6 +453,15 @@ class ReporteriaController extends Controller
      */
     public function obtenerDetalle(Request $request)
     {
+        $user = auth()->user();
+        ReporteAdquisicionesCliente::normalizar($user, $request);
+
+        if (! ReporteAdquisicionesCliente::permite($user, $request)) {
+            return response()->json([
+                'success' => false,
+                'mensaje' => 'El detalle solicitado está fuera de los proyectos asignados al usuario.',
+            ], 403);
+        }
 
         try {
             $tipo_detalle = $request->input('tipo_detalle');
