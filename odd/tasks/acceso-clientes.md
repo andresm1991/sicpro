@@ -140,3 +140,9 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
 - Prueba empírica con `cliente1` (proyecto 15): `POST /generar-pdf/reporte/pdf` con `tipo_reporte=global` → **200, `application/pdf`, 151913 bytes**.
 - Se presentó una corrección de aclaración (6 líneas de comentario en el guard de JP Limpieza). El validador dirigido la **rechazó** porque no cambia comportamiento, y dejó el linaje en `escalated`/detenido. Su nota de seguimiento admite la otra vía: "prueba de que el reporte del cliente usa `pdf.reporte.adquisiciones`", que es justamente la evidencia de arriba. No se abre JP Limpieza al Cliente ni se toca el guard para satisfacer un hallazgo incorrecto.
 - El worktree `C:/laragon/sicpro-review` se elimina: no se sigue la ruta de reparación del linaje.
+
+**L12** — Reviews de los commits de formulario y de rol/permisos:
+
+- `bdd02585` (formulario de usuario), linaje `review-790190f7236b6780`, lente `review-risk`: **aprobado sin hallazgos** en la primera pasada.
+- `5c4b0d63` (rol y permisos), linaje `review-d7464399eb4ada51`, lente `review-risk`: **aprobado** tras una corrección de 6 líneas de diff. Hallazgo CRÍTICO `R1-001`: el comodín `reporteria.%` en el seeder de Gerencial "otorga también `reporteria.financiero.ver`". El hecho es incorrecto (el `whereNotIn` lo excluye), pero la inquietud de fondo es válida: un comodín concede permisos **futuros** sin revisión. Se reemplazó por una lista explícita de los cinco permisos de reportería, sin cambiar el acceso actual de Gerencial.
+- El worktree `C:/laragon/sicpro-review` se eliminó entre reviews y se recrea por commit.

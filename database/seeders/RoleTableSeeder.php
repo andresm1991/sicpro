@@ -54,7 +54,13 @@ class RoleTableSeeder extends Seeder
                 ->orWhere('name', 'like', 'mano_obra%')
                 ->orWhere('name', 'like', 'prestamos%')
                 ->orWhere('name', 'like', 'agenda%')
-                ->orWhere('name', 'like', 'reporteria.%')
+                ->orWhereIn('name', [
+                    'reporteria.ver',
+                    'reporteria.caja.ver',
+                    'reporteria.adquisiciones.ver',
+                    'reporteria.gasolina.ver',
+                    'reporteria.solicitudes.ver',
+                ])
                 ->orWhere('name', 'like', 'marketing%')
                 ->orWhere('name', 'like', 'proformas%')
                 ->orWhere('name', 'like', 'clientes%')
