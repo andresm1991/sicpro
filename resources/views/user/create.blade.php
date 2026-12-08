@@ -40,3 +40,7 @@
     </section>
 
 @endsection
+
+@section('scripts')
+    <script src="{{ asset_version('js/user_scripts.js') }}"></script>
+@endsection

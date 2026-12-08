@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Throwable;
 use App\Models\User;
+use App\Models\Proyecto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
@@ -68,7 +69,8 @@ class UserController extends Controller
             ['name' => 'Nuevo', 'url' => ''] // Último breadcrumb no tiene URL, es el actual
         ];
 
-        return view('user.create', compact('title_page', 'breadcrumbs', 'user', 'roles'));
+        return view('user.create', compact('title_page', 'breadcrumbs', 'user', 'roles'))
+            ->with($this->datosAccesoCliente(null));
     }
 
     /**
@@ -92,6 +94,7 @@ class UserController extends Controller
 
             $user = User::create($parametros);
             if ($user->roles()->sync($request->get('perfil'))) {
+                $this->sincronizarAccesoCliente($user, $request);
                 $rolesAsignados = Role::whereIn('id', (array) $request->get('perfil'))->pluck('name')->toArray();
                 LogService::auditar(
                     'crear',
@@ -151,7 +154,8 @@ class UserController extends Controller
             ['name' => 'Editar', 'url' => ''] // Último breadcrumb no tiene URL, es el actual
         ];
 
-        return view('user.edit', compact('title_page', 'breadcrumbs', 'user', 'roles'));
+        return view('user.edit', compact('title_page', 'breadcrumbs', 'user', 'roles'))
+            ->with($this->datosAccesoCliente($user));
     }
 
     /**
@@ -193,6 +197,7 @@ class UserController extends Controller
 
             if ($user->save()) {
                 $user->roles()->sync($request->get('perfil'));
+                $this->sincronizarAccesoCliente($user, $request);
                 $rolesDespues = $user->roles()->pluck('name')->toArray();
                 sort($rolesDespues);
                 $completoDespues = [
@@ -241,6 +246,11 @@ class UserController extends Controller
 
     public function updatePerfil(PerfilUserUpdateRequest $request, User $user)
     {
+        // Un usuario sólo puede actualizar su propio perfil: sin esto
+        // cualquier autenticado (incluido un Cliente externo) podía
+        // cambiar la clave de otro usuario conociendo su id.
+        abort_unless((int) Auth::id() === (int) $user->id, 403);
+
         DB::beginTransaction();
         try {
             // Solo se registra el hecho del cambio, nunca la clave ni su hash.
@@ -369,5 +379,83 @@ class UserController extends Controller
                 return Response($output);
             }
         }
+    }
+
+    /**
+     * Datos del bloque "Acceso a proyectos" del formulario de usuario.
+     */
+    private function datosAccesoCliente(?User $user): array
+    {
+        $accesos = [];
+
+        if ($user) {
+            $accesos = $user->proyectos()->get()->map(function ($proyecto) {
+                return [
+                    'proyecto_id' => $proyecto->id,
+                    'subproyecto' => (string) $proyecto->pivot->subproyecto,
+                ];
+            })->all();
+        }
+
+        $subproyectos_por_proyecto = [];
+        foreach (array_unique(array_column($accesos, 'proyecto_id')) as $proyectoId) {
+            $proyecto = Proyecto::find($proyectoId);
+            if ($proyecto) {
+                $subproyectos_por_proyecto[$proyectoId] = $proyecto->subproyectos_unicos->except([''])->all();
+            }
+        }
+
+        return [
+            'proyectos' => Proyecto::orderBy('nombre_proyecto')->pluck('nombre_proyecto', 'id'),
+            'accesos' => $accesos,
+            'subproyectos_por_proyecto' => $subproyectos_por_proyecto,
+            // findByName() lanza RoleDoesNotExist si el rol aún no fue sembrado
+            // (500 en Sistema > Usuarios). Sin rol no hay bloque cliente que mostrar.
+            'rol_cliente_id' => Role::where('name', User::ROL_CLIENTE)->where('guard_name', 'web')->first()?->id,
+        ];
+    }
+
+    /**
+     * Reemplaza el alcance de proyectos del usuario.
+     * Sólo aplica al perfil Cliente: con cualquier otro perfil el pivote queda vacío.
+     */
+    private function sincronizarAccesoCliente(User $user, Request $request): void
+    {
+        $user->proyectos()->detach();
+
+        $perfil = Role::find($request->get('perfil'));
+
+        if (! $perfil || $perfil->name !== User::ROL_CLIENTE) {
+            return;
+        }
+
+        $filas = collect($request->input('accesos', []))
+            ->filter(function ($fila) {
+                return ! empty($fila['proyecto_id']);
+            })
+            ->map(function ($fila) {
+                return [
+                    'proyecto_id' => (int) $fila['proyecto_id'],
+                    'subproyecto' => (string) ($fila['subproyecto'] ?? ''),
+                ];
+            })
+            ->unique(function ($fila) {
+                return $fila['proyecto_id'] . '|' . $fila['subproyecto'];
+            });
+
+        foreach ($filas as $fila) {
+            $user->proyectos()->attach($fila['proyecto_id'], ['subproyecto' => $fila['subproyecto']]);
+        }
+    }
+
+    /**
+     * Subproyectos registrados de un proyecto (ajax del formulario de usuario).
+     */
+    public function subproyectosProyecto(Proyecto $proyecto)
+    {
+        return response()->json([
+            'success' => true,
+            'subproyectos' => $proyecto->subproyectos_unicos->except(['']),
+        ]);
     }
 }

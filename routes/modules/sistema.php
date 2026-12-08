@@ -40,6 +40,8 @@ Route::group(['prefix' => 'sistema', 'as' => 'sistema.', 'middleware' => 'permis
         Route::put('/update/{user}', [UserController::class, 'update'])->name('update')->middleware('permission:sistema.usuarios.editar');
         Route::delete('/eliminar/{user}', [UserController::class, 'destroy'])->middleware('permission:sistema.usuarios.eliminar');
         Route::get('/buscar', [UserController::class, 'buscar'])->middleware('permission:sistema.usuarios.ver');
+        // Subproyectos de un proyecto para el bloque "Acceso a proyectos" del perfil Cliente
+        Route::get('/proyectos/{proyecto}/subproyectos', [UserController::class, 'subproyectosProyecto'])->name('subproyectos')->middleware('permission:sistema.usuarios.crear|sistema.usuarios.editar');
     });
 
     // Productos
