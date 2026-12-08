@@ -19,11 +19,22 @@ class GuardarRevisionCajaTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PermissionTableSeeder::class);
+        $this->seed(\Database\Seeders\RoleTableSeeder::class);
+    }
+
     private const URL = '/reportes/guardar-revision-caja';
 
     private function usuario(): User
     {
-        return User::factory()->create(['usuario' => 'usuario_revision_caja_test']);
+        // Guardar la revision exige reporteria.caja.ver.
+        $usuario = User::factory()->create(['usuario' => 'usuario_revision_caja_test']);
+        $usuario->assignRole('Gerencial');
+
+        return $usuario;
     }
 
     public function test_guarda_la_revision_con_fechas_validas_en_formato_de_fecha(): void

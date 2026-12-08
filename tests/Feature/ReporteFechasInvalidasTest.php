@@ -18,6 +18,13 @@ class ReporteFechasInvalidasTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PermissionTableSeeder::class);
+        $this->seed(\Database\Seeders\RoleTableSeeder::class);
+    }
+
     /**
      * URI literal: el nombre `reporte.caja` esta tomado por el GET
      * /reportes/flujo-de-efectivo de reporteria.php (colision preexistente),
@@ -27,7 +34,12 @@ class ReporteFechasInvalidasTest extends TestCase
 
     private function usuario(): User
     {
-        return User::factory()->create(['usuario' => 'usuario_fechas_invalidas_test']);
+        // Caja solo la operan Administrador y Gerencial; se usa el rol
+        // interno con alcance completo.
+        $usuario = User::factory()->create(['usuario' => 'usuario_fechas_invalidas_test']);
+        $usuario->assignRole('Gerencial');
+
+        return $usuario;
     }
 
     public function test_el_pdf_de_caja_con_rango_invalido_responde_con_error_claro(): void

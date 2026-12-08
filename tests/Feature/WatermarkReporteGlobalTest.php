@@ -20,9 +20,21 @@ class WatermarkReporteGlobalTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PermissionTableSeeder::class);
+        $this->seed(\Database\Seeders\RoleTableSeeder::class);
+    }
+
     private function usuario(): User
     {
-        return User::factory()->create(['usuario' => 'usuario_watermark_test']);
+        // El PDF global exige reporteria.adquisiciones.ver y el alcance
+        // completo de un operador interno; Cliente lo tiene bloqueado.
+        $usuario = User::factory()->create(['usuario' => 'usuario_watermark_test']);
+        $usuario->assignRole('Gerencial');
+
+        return $usuario;
     }
 
     private function empresa(): CatalogoDato

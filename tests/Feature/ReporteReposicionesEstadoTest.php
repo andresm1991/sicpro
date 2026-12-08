@@ -20,6 +20,13 @@ class ReporteReposicionesEstadoTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PermissionTableSeeder::class);
+        $this->seed(\Database\Seeders\RoleTableSeeder::class);
+    }
+
     private const URL = '/reportes/visulizar-reporte-solicitudes';
 
     private ?User $usuario = null;
@@ -27,10 +34,12 @@ class ReporteReposicionesEstadoTest extends TestCase
     private function usuario(): User
     {
         if ($this->usuario === null) {
+            // El preview de solicitudes exige reporteria.solicitudes.ver.
             $this->usuario = User::factory()->create([
                 'usuario' => 'usuario_reposiciones_test',
                 'correo' => 'usuario_reposiciones_test@example.test',
             ]);
+            $this->usuario->assignRole('Gerencial');
         }
 
         return $this->usuario;

@@ -21,6 +21,13 @@ class FiltroSubProyectosTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PermissionTableSeeder::class);
+        $this->seed(\Database\Seeders\RoleTableSeeder::class);
+    }
+
     private function url($proyecto, $tipo): string
     {
         return "/reportes/filtro-reporte-adquisiciones/subproyectos/{$proyecto}/{$tipo}";
@@ -28,10 +35,15 @@ class FiltroSubProyectosTest extends TestCase
 
     private function usuario(): User
     {
-        return User::factory()->create([
+        // Gerencial opera el reporte de adquisiciones con alcance completo;
+        // Cliente quedaria acotado por ReporteAdquisicionesCliente::permite.
+        $usuario = User::factory()->create([
             'usuario' => 'usuario_filtro_subproyectos_test',
             'correo' => 'usuario_filtro_subproyectos_test@example.test',
         ]);
+        $usuario->assignRole('Gerencial');
+
+        return $usuario;
     }
 
     private function catalogo(string $slug): CatalogoDato

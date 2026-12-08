@@ -35,8 +35,11 @@ class AuditoriaManoObraTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed(\Database\Seeders\PermissionTableSeeder::class);
+        $this->seed(\Database\Seeders\RoleTableSeeder::class);
 
         $this->actor = User::factory()->create(['usuario' => 'auditor_mano_obra', 'correo' => 'auditor_mano_obra@test.com']);
+        $this->actor->assignRole('Gerencial');
 
         $this->etapa = CatalogoDato::create(['descripcion' => 'Etapa auditoria MO', 'slug' => 'etapa-auditoria-mo', 'activo' => true]);
         $this->tipoEtapa = CatalogoDato::create(['descripcion' => 'Tipo etapa auditoria MO', 'slug' => 'tipo-etapa-auditoria-mo', 'activo' => true]);

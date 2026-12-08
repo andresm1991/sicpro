@@ -22,12 +22,24 @@ class ReporteAdquisicionesTotalesPreviewTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PermissionTableSeeder::class);
+        $this->seed(\Database\Seeders\RoleTableSeeder::class);
+    }
+
     private function usuario(): User
     {
-        return User::factory()->create([
+        // La rama global esta fuera del alcance de Cliente; Gerencial la
+        // opera con alcance completo.
+        $usuario = User::factory()->create([
             'usuario' => 'usuario_totales_preview_test',
             'correo' => 'usuario_totales_preview_test@example.test',
         ]);
+        $usuario->assignRole('Gerencial');
+
+        return $usuario;
     }
 
     private function tipo(string $slug): CatalogoDato

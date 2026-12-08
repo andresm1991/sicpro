@@ -18,12 +18,24 @@ class ReporteTipoInvalidoTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PermissionTableSeeder::class);
+        $this->seed(\Database\Seeders\RoleTableSeeder::class);
+    }
+
     private function usuario(): User
     {
-        return User::factory()->create([
+        // Gerencial cubre reporteria.adquisiciones.ver y
+        // reporteria.solicitudes.ver con alcance completo.
+        $usuario = User::factory()->create([
             'usuario' => 'usuario_tipo_invalido_test',
             'correo' => 'usuario_tipo_invalido_test@example.test',
         ]);
+        $usuario->assignRole('Gerencial');
+
+        return $usuario;
     }
 
     public function test_el_pdf_de_adquisiciones_con_tipo_inexistente_responde_con_error_claro(): void
