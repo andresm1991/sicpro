@@ -125,3 +125,10 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
   5. `acd84cb3` test(clientes): cobertura end to end de la feature.
 - El review nativo quedó pendiente en su momento por `lens_context_budget_exceeded`; con los commits ya se puede revisar candidato por candidato (`base-ref HEAD~1 --committed-only`).
 - `odd/propuestas/` sigue sin commitear: es el documento comercial previo, ajeno a este cambio.
+
+**L10** — Review nativo del commit de seguridad (`48b4d12c`, linaje `review-d2b37b11f4d4a240`):
+
+- Riesgo alto, lentes `review-risk` y `review-reliability`. Resultado final: **aprobado** con una corrección acotada de 4 líneas de diff.
+- Hallazgo **CRÍTICO R1-001** (confirmado por el refuter): la ruta `proyecto.edit` es GET, así que `cliente.solo.lectura` no la frenaba y el Cliente podía abrir el formulario interno de edición del proyecto (el PUT sí estaba bloqueado). Se reemplazó por `no.cliente` en `edit` y en `update`; el validador dirigido dio por buena la corrección.
+- Hallazgo **advisory R3-001** (no bloqueante, informativo): ese commit no trae tests propios; la cobertura del borde de acceso vive en el commit `acd84cb3`. Se deja como trabajo posterior, no reabre el review.
+- El commit enmendado del worktree de review (`43afddc9`) no es el del branch: la corrección entra al branch como commit propio.
