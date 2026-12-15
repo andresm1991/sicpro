@@ -1082,7 +1082,7 @@ class AdministrativoController extends Controller
             $output = "";
             $buscar = $request->buscar;
             $tipo = $request->tipo;
-            $query = Contratista::with(['proveedor', 'proyecto'])
+            $query = Contratista::with(['proveedor', 'proyecto', 'articulo'])
                 ->withTotals();
 
             if ($tipo === 'proceso') {
@@ -1108,26 +1108,36 @@ class AdministrativoController extends Controller
             $query->orderBy('fecha', 'asc');
             $orden_trabajos = $query->get();
 
+            $esPendientes = $tipo === 'proceso';
+
             foreach ($orden_trabajos as $orden_trabajo) {
                 $editar = "<a href='" . route('administrativo.contratista.editar', $orden_trabajo->id) . "' class='dropdown-item'>Editar</a>";
                 $pagos = "<a href='" . route('administrativo.contratista.detalle', $orden_trabajo->id) . "' class='dropdown-item'>Pagos</a>";
                 $pdf = "<a href='" . route('pdf.orden.trabajo.contratista', $orden_trabajo->id) . "' class='dropdown-item' target='_blank'>PDF orden trabajo</a>";
 
-                $output .= '<tr id="' . $orden_trabajo->id . '" class="' . ($orden_trabajo->pagosOrdenTrabajoContratista->contains('pagado', false) ? 'table-warning' : 'clase-no-existe') . '">' .
-                    '<td class="align-middle">' . numeroOrden($orden_trabajo, false) . '</td>' .
-                    '<td class="align-middle text-uppercase">' . $orden_trabajo->proveedor->razon_social . '</td>' .
-                    '<td class="align-middle text-uppercase">' . $orden_trabajo->articulo->descripcion . '</td>' .
-                    '<td class="align-middle">$' . number_format($orden_trabajo->total_contratistas, 2) . '</td>' .
-                    '<td class="align-middle">$' . number_format($orden_trabajo->pagos_contratistas, 2) . '</td>' .
-                    '<td class="align-middle">$ ' . number_format(($orden_trabajo->total_contratistas - $orden_trabajo->pagos_contratistas), 2) . '</td>' .
-                    '<td class="align-middle align-middle text-right text-truncate">' .
+                // Las celdas siguen el orden de la tabla de cada pestana
+                // (Pendientes: 9 columnas; Completas: 8, sin subproyecto).
+                $celdas = '<td class="align-middle">' . numeroOrden($orden_trabajo, false) . '</td>' .
+                    '<td class="align-middle text-uppercase">' . e($orden_trabajo->proyecto->nombre_proyecto ?? '') . '</td>';
+                if ($esPendientes) {
+                    $celdas .= '<td class="align-middle">' . e($orden_trabajo->subproyecto ?? '---') . '</td>';
+                }
+                $celdas .= '<td class="align-middle text-uppercase">' . e($orden_trabajo->proveedor->razon_social ?? '') . '</td>' .
+                    '<td class="align-middle text-uppercase">' . e($orden_trabajo->articulo->descripcion ?? '') . '</td>' .
+                    '<td class="align-middle">$ ' . number_format($orden_trabajo->total_contratistas, 4) . '</td>' .
+                    '<td class="align-middle">$ ' . number_format($orden_trabajo->pagos_contratistas, 4) . '</td>' .
+                    '<td class="align-middle">$ ' . number_format(($orden_trabajo->total_contratistas - $orden_trabajo->pagos_contratistas), 4) . '</td>' .
+                    '<td class="align-middle text-right text-truncate">' .
                     '<button type="button" class="btn btn-outline-dark" data-container="body" data-toggle="popover" data-placement="left" data-trigger="focus" data-content ="' . $editar . $pagos . $pdf . ' "> <i class="fas fa-caret-left font-weight-normal"></i> Opciones </button>' .
-                    '</td>' .
+                    '</td>';
+
+                $output .= '<tr id="' . $orden_trabajo->id . '" class="' . ($orden_trabajo->pagosOrdenTrabajoContratista->contains('pagado', false) ? 'table-warning' : 'clase-no-existe') . '">' .
+                    $celdas .
                     '</tr>';
             }
             if (empty($output)) {
                 $output .= '<tr>' .
-                    '<td colspan="8" class="text-center">' .
+                    '<td colspan="' . ($esPendientes ? 9 : 8) . '" class="text-center">' .
                     '<span class="text-danger">No existen datos para mostrar.</span>' .
                     '</td>' .
                     '</tr>';
