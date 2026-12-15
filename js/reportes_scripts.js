@@ -3,6 +3,10 @@ import { getFormData } from './helpers.js';
 $(function () {
     var csrf = $('meta[name="csrf-token"]').attr('content');
 
+    function escapeHtml(value) {
+        return $('<div></div>').text(value ?? '').html();
+    }
+
     $('.generar-reporte').on('click', function () {
         const $form = $('#form-reporte');
         const action = $(this).data('action'); // Obtener el valor de data-action
@@ -222,7 +226,7 @@ $(function () {
                                     <td>${item.adquisicion.etapa.descripcion}</td>
                                     <td>${item.adquisicion.estado != 'Completado' ? 'Pendiente' : 'Completado'}</td>
                                     <td>${item.adquisicion.tipo_adquisicion}</td>
-                                    <td>${item.adquisicion.factura ?? ''}</td>
+                                    <td>${item.factura_url ? `<a href="${item.factura_url}" target="_blank" class="text-dark font-weight-bold">${escapeHtml(item.adquisicion.factura) || 'Ver factura'}</a>` : escapeHtml(item.adquisicion.factura ?? '')}</td>
                                     ${producto != '' ? `<td>${item.cantidad}</td>` : ''}
                                     <td>${item.adquisicion.orden_recepcion != null ? item.adquisicion.orden_recepcion.forma_pago.descripcion : ''}</td>
                                     <td>${item.total}</td>
