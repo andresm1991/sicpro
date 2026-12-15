@@ -17,9 +17,9 @@ exigen un permiso hoja.
 
 | ID | Spec | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S2 | Árbol completo en `RoleController::edit` y `edit.blade.php`; guardar no pierde hojas | sin commit |
-| T2 | S1 | Tests del árbol de 3 niveles, round-trip del formulario y 200/403 en `/sistema/usuarios` | sin commit |
-| T3 | S3 | Script `database/scripts/2026_12_15_gerencial_permisos_nivel_2.sql` | sin commit |
+| T1 | S1, S2 | Árbol completo en `RoleController::edit` y `edit.blade.php`; guardar no pierde hojas | 3de22662 |
+| T2 | S1 | Tests del árbol de 3 niveles, round-trip del formulario y 200/403 en `/sistema/usuarios` | 3de22662 |
+| T3 | S3 | Script `database/scripts/2026_12_15_gerencial_permisos_nivel_2.sql` | 3de22662 |
 
 ## Log
 
@@ -43,3 +43,10 @@ exigen un permiso hoja.
 - Tests: `tests/Feature/PermisosArbolRolTest.php` (3 tests): cantidad de inputs = `Permission::count()`, hojas visibles y con estado, round-trip del formulario conserva el mismo set de permisos, Gerencial sin `sistema.usuarios.ver` → 403 y luego de otorgarlo por el formulario → 200. RED observado antes del fix (62 inputs vs 130; hojas borradas).
 - Script `database/scripts/2026_12_15_gerencial_permisos_nivel_2.sql` aplicado en la base local: 57 filas insertadas, Gerencial 62 → 119 permisos (`sistema.usuarios.ver`, `adquisiciones.editar`, `caja.eliminar`, `sistema.roles.ver` presentes); segunda pasada inserta 0 (idempotente); `permission:cache-reset` + `cache:clear`. En producción queda pendiente correrlo a mano.
 - Suite completa: 351 tests, 1532 aserciones, 0 fallos.
+
+**L4** — Cierre:
+
+- `gentle-ai-verify` (`Risk: item 2`): S1-S3 **MET**; 36 tests preservados/nuevos y probes propios en base aislada.
+- Review nativo RDD, linaje `review-7eb7df0af43415ec`, lentes `review-risk` + `review-reliability`, tier medium, transporte `pi_host_relay`, `model_runs: 2`: **aprobado** y autoridad quemada. Hallazgos informativos no bloqueantes: R3-001 (el arbol recursivo no tiene guarda de ciclos ante `parent_id` corrupto) y R3-002 (el script no matchea grupos sin punto; el estado actual ya los tiene).
+- Suite completa: 351 tests, 1532 aserciones, 0 fallos (mas los 2 tests de `PermisosArbolRolScriptTest` en verde junto a los 3 de `PermisosArbolRolTest`: 5 tests, 63 aserciones).
+- Commit: 3de22662.
