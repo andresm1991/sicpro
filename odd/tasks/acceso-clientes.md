@@ -51,7 +51,7 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
 | T7 | S3 | `tfoot` del Cronograma Valorado oculto para `Cliente` | 3b203cf3 |
 | T8 | S7 | Alcance del reporte de Adquisiciones (pantalla, ajax y PDF/Excel) | 3b203cf3 |
 | T9 | S1-S8 | Tests de feature y actualización de los existentes | acd84cb3 |
-| T10 | S14, S15 | Enlace de factura en modal global, preview y PDF del reporte de adquisiciones | e3f8569a |
+| T10 | S14, S15 | Enlace de factura en modal global, preview y PDF del reporte de adquisiciones | 78a654d9 |
 
 ## Log
 
