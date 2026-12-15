@@ -139,6 +139,58 @@ class CronogramaClienteLecturaTest extends TestCase
         $this->assertStringNotContainsString('<b>cielo</b>', $html);
     }
 
+    public function test_cliente_abre_la_pagina_de_la_semana_en_solo_lectura(): void
+    {
+        $catalogo = $this->catalogo('crono.cliente.semana');
+        $proyecto = $this->proyecto('Proyecto Crono Semana', $catalogo);
+        $this->cronogramaConDias($proyecto, ['lunes' => 'Pintura de cielo raso']);
+        $cliente = $this->cliente($proyecto);
+        $ajeno = $this->proyecto('Proyecto Crono Semana Ajeno', $catalogo);
+
+        // La cabecera de la semana es un enlace también para el Cliente.
+        $index = $this->actingAs($cliente)
+            ->get(route('proyecto.cronograma.index', ['proyecto' => $proyecto->id]));
+        $index->assertOk();
+        $index->assertSee(route('proyecto.cronograma.actividades.semana', ['proyecto' => $proyecto->id, 'semana' => 1]), false);
+
+        // La página de la semana muestra todas las actividades y observaciones, sin formulario.
+        $semana = $this->actingAs($cliente)
+            ->get(route('proyecto.cronograma.actividades.semana', ['proyecto' => $proyecto->id, 'semana' => 1]));
+        $semana->assertOk();
+        $semana->assertSee('Rubro Cliente Lectura');
+        $semana->assertSee('Pintura de cielo raso');
+        $semana->assertSee('Lunes');
+        $semana->assertSee('Generar PDF');
+        $semana->assertDontSee(route('proyecto.cronograma.update.actividades.semana', ['proyecto' => $proyecto->id, 'semana' => 1]), false);
+        $semana->assertDontSee('name="_method"', false);
+        $semana->assertDontSee('name="dias[', false);
+
+        // Proyecto ajeno sigue en 403 y la escritura sigue bloqueada.
+        $this->actingAs($cliente)
+            ->get(route('proyecto.cronograma.actividades.semana', ['proyecto' => $ajeno->id, 'semana' => 1]))
+            ->assertForbidden();
+
+        $this->actingAs($cliente)
+            ->put(route('proyecto.cronograma.update.actividades.semana', ['proyecto' => $proyecto->id, 'semana' => 1]), [])
+            ->assertForbidden();
+    }
+
+    public function test_gerencial_conserva_el_formulario_en_la_pagina_de_la_semana(): void
+    {
+        $catalogo = $this->catalogo('crono.gerencial.semana');
+        $proyecto = $this->proyecto('Proyecto Crono Semana Gerencial', $catalogo);
+        $this->cronogramaConDias($proyecto, ['lunes' => 'Observacion gerencial']);
+        $gerencial = $this->usuarioConRol('Gerencial');
+
+        $semana = $this->actingAs($gerencial)
+            ->get(route('proyecto.cronograma.actividades.semana', ['proyecto' => $proyecto->id, 'semana' => 1]));
+
+        $semana->assertOk();
+        $semana->assertSee('Observacion gerencial');
+        $semana->assertSee(route('proyecto.cronograma.update.actividades.semana', ['proyecto' => $proyecto->id, 'semana' => 1]), false);
+        $semana->assertSee('name="dias[', false);
+    }
+
     public function test_gerencial_conserva_el_clic_de_edicion_sin_popover_de_lectura(): void
     {
         $catalogo = $this->catalogo('crono.gerencial.lectura');

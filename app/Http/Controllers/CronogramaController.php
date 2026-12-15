@@ -167,8 +167,7 @@ class CronogramaController extends Controller
 
     public function editarActividadesSemana(Proyecto $proyecto, $semana)
     {
-        abort_if(auth()->user()->esCliente(), 403, 'El perfil Cliente es de sólo lectura.');
-
+        // El Cliente entra en modo solo lectura (sin formulario ni datos editables).
         $title_page = 'Actividades de la semana ' . $semana;
 
         $breadcrumbs = [

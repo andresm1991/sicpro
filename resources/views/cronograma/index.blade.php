@@ -53,12 +53,8 @@
                                     @for ($i = 1; $i <= $plazo_semanas; $i++)
                                         <th class="text-center {{ $proyecto->semanas_transcurridas == $i ? 'pintar-semana-en-curso' : '' }}"
                                             data-semana={{ $i }}>
-                                            @unless (auth()->user()->esCliente())
-                                                <a
-                                                    href="{{ route('proyecto.cronograma.actividades.semana', ['proyecto' => $proyecto, 'semana' => $i]) }}">{{ $i }}</a>
-                                            @else
-                                                {{ $i }}
-                                            @endunless
+                                            <a
+                                                href="{{ route('proyecto.cronograma.actividades.semana', ['proyecto' => $proyecto, 'semana' => $i]) }}">{{ $i }}</a>
                                         </th>
                                     @endfor
                                 </tr>

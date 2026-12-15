@@ -4,20 +4,25 @@
 
 @section('content')
     @include('partials.header_page')
+    @php
+        $esCliente = auth()->user()->esCliente();
+    @endphp
     <section class="content" style="padding-bottom: 20px; margin:15px;">
-        {!! Form::model($proyecto, [
-            'route' => [
-                'proyecto.cronograma.update.actividades.semana',
-                [
-                    'proyecto' => $proyecto->id,
-                    'semana' => $semana,
+        @unless ($esCliente)
+            {!! Form::model($proyecto, [
+                'route' => [
+                    'proyecto.cronograma.update.actividades.semana',
+                    [
+                        'proyecto' => $proyecto->id,
+                        'semana' => $semana,
+                    ],
                 ],
-            ],
-            'class' => 'form-horizontal',
-            'autocomplete' => 'off',
-            'enctype' => 'multipart/form-data',
-            'method' => 'PUT',
-        ]) !!}
+                'class' => 'form-horizontal',
+                'autocomplete' => 'off',
+                'enctype' => 'multipart/form-data',
+                'method' => 'PUT',
+            ]) !!}
+        @endunless
 
 
         <div class="card">
@@ -49,7 +54,9 @@
                 @include('cronograma.partials.form')
             </div>
         </div>
-        {{ Form::close() }}
+        @unless ($esCliente)
+            {{ Form::close() }}
+        @endunless
     </section>
 @endsection
 
