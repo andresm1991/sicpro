@@ -202,7 +202,7 @@ class FacturaReporteAdquisicionesTest extends TestCase
     // 3. Purga diaria: no borra facturas de adquisiciones vigentes.
     // ============================================================
 
-    public function test_files_delete_old_conserva_facturas_referenciadas_y_borra_huerfanas(): void
+    public function test_files_delete_old_conserva_facturas_referenciadas_y_borra_huerfanas_a_los_90_dias(): void
     {
         Storage::fake('digitalocean');
         $catalogo = $this->catalogo('factura.purga.proyecto');
@@ -214,16 +214,20 @@ class FacturaReporteAdquisicionesTest extends TestCase
         $this->adquisicion($proyecto, $etapa, $tipo, $autor, null, 'F-500', 'adquisiciones/vigente.pdf');
 
         Storage::disk('digitalocean')->put('adquisiciones/vigente.pdf', 'imagen');
-        Storage::disk('digitalocean')->put('adquisiciones/huerfana.pdf', 'imagen');
+        Storage::disk('digitalocean')->put('adquisiciones/huerfana-vieja.pdf', 'imagen');
+        Storage::disk('digitalocean')->put('adquisiciones/huerfana-reciente.pdf', 'imagen');
 
-        $vieja = now()->subDays(10)->getTimestamp();
-        touch(Storage::disk('digitalocean')->path('adquisiciones/vigente.pdf'), $vieja);
-        touch(Storage::disk('digitalocean')->path('adquisiciones/huerfana.pdf'), $vieja);
+        $centenaria = now()->subDays(100)->getTimestamp();
+        touch(Storage::disk('digitalocean')->path('adquisiciones/vigente.pdf'), $centenaria);
+        touch(Storage::disk('digitalocean')->path('adquisiciones/huerfana-vieja.pdf'), $centenaria);
+        $reciente = now()->subDays(10)->getTimestamp();
+        touch(Storage::disk('digitalocean')->path('adquisiciones/huerfana-reciente.pdf'), $reciente);
 
         $this->artisan('files:delete-old')->assertExitCode(0);
 
         Storage::disk('digitalocean')->assertExists('adquisiciones/vigente.pdf');
-        Storage::disk('digitalocean')->assertMissing('adquisiciones/huerfana.pdf');
+        Storage::disk('digitalocean')->assertExists('adquisiciones/huerfana-reciente.pdf');
+        Storage::disk('digitalocean')->assertMissing('adquisiciones/huerfana-vieja.pdf');
     }
 
     // ============================================================

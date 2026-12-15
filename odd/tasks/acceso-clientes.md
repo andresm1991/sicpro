@@ -33,7 +33,7 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
   El Cliente ve los selectores Proveedores, Productos y Cargos en la pantalla del reporte de Adquisiciones y `datos-filtro-reporte-adquisiciones` le devuelve las mismas listas que a los perfiles internos; el alcance por proyecto y subproyecto del reporte no cambia.
 
 - **S14** — (cambio de requerimiento, L15) "mostrar las facturas cargadas a las adquisiciones... en reporte adquisiciones global cuando se hace click en los items se despliega un modal que lista y al final colocar este enlace con la factura cargada solo si existe y validar porque se borrar solas del sevidor".
-  El modal de detalle del reporte global agrega la columna `Factura` con el número de factura de cada adquisición y el enlace a la imagen cargada solo si el archivo existe en el servidor. El enlace pasa por `reporte.adquisiciones.factura`, que aplica el mismo alcance por proyecto/subproyecto del Cliente y redirige a la URL firmada. La purga diaria `files:delete-old` deja de borrar los archivos referenciados por `adquisiciones.archivo`.
+  El modal de detalle del reporte global agrega la columna `Factura` con el número de factura de cada adquisición y el enlace a la imagen cargada solo si el archivo existe en el servidor. El enlace pasa por `reporte.adquisiciones.factura`, que aplica el mismo alcance por proyecto/subproyecto del Cliente y redirige a la URL firmada. La purga diaria `files:delete-old` deja de borrar los archivos referenciados por `adquisiciones.archivo` y solo elimina huérfanos con más de 90 días (L17).
 
 - **S15** — (cambio de requerimiento, L16) "ahora con el resto de reportes que mustre tambine colocar la factura".
   Donde el reporte de Adquisiciones ya muestra la columna `factura` (variantes operativo/administrativo en pantalla y su PDF) el número es enlace a la imagen solo si el archivo existe en el servidor, con la misma regla y la misma ruta `reporte.adquisiciones.factura` de S14. El Excel conserva el número sin enlace; global, comparativo y gasolina no tienen esa columna y no cambian.
@@ -193,3 +193,10 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
 - Tests: 5 nuevos en `FacturaReporteAdquisicionesTest` (preview expone `factura_url` solo con archivo existente; global/comparativo no lo exponen; PDF enlaza solo si existe; una sola lista de archivos por request; Excel conserva el número sin enlace). RED observado antes del fix.
 - Suite completa: 346 tests, 1495 aserciones, 0 fallos.
 - Verificación independiente (`gentle-ai-verify`, `Risk: item 3`): S15 y S14 **MET**; una sola llamada a `allFiles` sin `exists` por fila, `factura_url` solo en la rama materiales/servicios no-global, PDF condicional, JS sincronizado, Excel con número sin hipervínculo y consumidores no pedidos (gasolina, totales, Excel) idénticos a la base.
+
+**L17** — Pedido textual:
+
+> ok ahora en este proyecto hay una tarea programada que se encarga de borrar las facturas a los 7 u 8 dias hay que aumentar a 90 dias.
+
+- `App\Console\Commands\DeleteOldFiles` (`files:delete-old`): el umbral de antigüedad de los huérfanos pasa de 7 a 90 días (los archivos referenciados por `adquisiciones.archivo` siguen sin borrarse nunca). Test actualizado con huérfana de 10 días que se conserva y huérfana de 100 días que se borra; RED observado con el umbral viejo.
+- Suite completa: 348 tests, 1503 aserciones, 0 fallos.

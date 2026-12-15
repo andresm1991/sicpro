@@ -20,7 +20,7 @@ class DeleteOldFiles extends Command
      *
      * @var string
      */
-    protected $description = 'Elimina archivos huérfanos con una antigüedad mayor a 7 días';
+    protected $description = 'Elimina archivos huérfanos con una antigüedad mayor a 90 días';
 
     /**
      * Execute the console command.
@@ -47,8 +47,8 @@ class DeleteOldFiles extends Command
             // Calcular la diferencia en días
             $daysDifference = now()->diffInDays(\Carbon\Carbon::createFromTimestamp($lastModified));
 
-            // Si el archivo tiene más de 7 días, eliminarlo
-            if ($daysDifference >= 7) {
+            // Si el archivo tiene más de 90 días, eliminarlo
+            if ($daysDifference >= 90) {
                 Storage::disk('digitalocean')->delete($file);
                 $this->info("Archivo eliminado: {$file}");
             }
