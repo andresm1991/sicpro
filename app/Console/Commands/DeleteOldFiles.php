@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Adquisicion;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -19,7 +20,7 @@ class DeleteOldFiles extends Command
      *
      * @var string
      */
-    protected $description = 'Elimina archivos con una antigüedad mayor a 7 días';
+    protected $description = 'Elimina archivos huérfanos con una antigüedad mayor a 7 días';
 
     /**
      * Execute the console command.
@@ -32,7 +33,14 @@ class DeleteOldFiles extends Command
         // Obtener todos los archivos de la carpeta
         $files = Storage::disk('digitalocean')->allFiles($directory);
 
+        // Facturas vigentes: nunca se borran aunque superen la antigüedad.
+        $referenciados = Adquisicion::whereNotNull('archivo')->pluck('archivo')->flip();
+
         foreach ($files as $file) {
+            if ($referenciados->has($file)) {
+                continue;
+            }
+
             // Obtener la fecha de última modificación del archivo
             $lastModified = Storage::disk('digitalocean')->lastModified($file);
 

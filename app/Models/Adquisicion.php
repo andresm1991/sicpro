@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\RangoFechas;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -67,6 +68,70 @@ class Adquisicion extends Model
         return $this->hasOne(OrdenRecepcion::class, 'adquisicion_id');
     }
 
+    /**
+     * Existing factura files under adquisiciones/, listed once per request.
+     *
+     * @var array<string, true>|null
+     */
+    private static ?array $facturaExistentes = null;
+
+    /**
+     * Identity of the request/disk the cached list was built from.
+     */
+    private static ?string $facturaExistentesHuella = null;
+
+    /**
+     * Clear the per-request factura cache (mainly for tests).
+     */
+    public static function resetFacturaCache(): void
+    {
+        static::$facturaExistentes = null;
+        static::$facturaExistentesHuella = null;
+    }
+
+    /**
+     * Set of existing factura files, listed with a single allFiles call.
+     *
+     * The huella couples the current request with the current disk instance,
+     * so Storage::fake('digitalocean') in tests (new disk, fresh app) never
+     * reuses a stale list from a previous request.
+     *
+     * @return array<string, true>
+     */
+    private static function facturaExistentes(): array
+    {
+        $huella = null;
+
+        try {
+            $huella = spl_object_hash(app('request')).'|'.spl_object_hash(Storage::disk('digitalocean'));
+        } catch (\Throwable) {
+            $huella = null;
+        }
+
+        if (static::$facturaExistentes === null || static::$facturaExistentesHuella !== $huella) {
+            static::$facturaExistentes = array_fill_keys(Storage::disk('digitalocean')->allFiles('adquisiciones'), true);
+            static::$facturaExistentesHuella = $huella;
+        }
+
+        return static::$facturaExistentes;
+    }
+
+    /**
+     * URL to the uploaded invoice image, only when the file exists.
+     */
+    public function urlFactura(): ?string
+    {
+        if (empty($this->archivo)) {
+            return null;
+        }
+
+        if (! isset(static::facturaExistentes()[$this->archivo])) {
+            return null;
+        }
+
+        return route('reporte.adquisiciones.factura', $this->id);
+    }
+
 
     /**
      * Reporte de adquisiciones general.
@@ -77,6 +142,10 @@ class Adquisicion extends Model
      */
     public static function dataReporteAdquisiciones($request, bool $gasolina = false): \Illuminate\Support\Collection
     {
+        // Fresh list per request: every S15 caller (preview, modal, PDF)
+        // goes through here before any urlFactura() call.
+        static::resetFacturaCache();
+
         $query = self::with([
             'proyecto',
             'etapa',

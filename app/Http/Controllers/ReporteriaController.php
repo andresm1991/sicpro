@@ -11,6 +11,7 @@ use App\Models\AdquisicionDetalle;
 use App\Models\Contratista;
 use App\Models\CatalogoDato;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use App\Models\DiccionarioPalabra;
 use App\Models\MovimientoCaja;
 use App\Models\ReposicionTiempo;
@@ -107,14 +108,6 @@ class ReporteriaController extends Controller
     public function filtroReportesAdquisiciones(Request $request)
     {
         if ($request->ajax()) {
-            // Proveedores, productos y cargos son listados de toda la empresa: el cliente no los recibe.
-            if (auth()->user()->esCliente()) {
-                return response()->json([
-                    'success' => true,
-                    'result' => ['subproyecto' => null, 'proveedores' => [], 'productos' => [], 'cargos' => []],
-                ]);
-            }
-
             $tipo = $request->input('tipo');
             $result = ['subproyecto' => null, 'proveedores' => null, 'productos' => null, 'cargos' => null];
 
@@ -298,6 +291,11 @@ class ReporteriaController extends Controller
 
                 if ($tipoAdquisisicon->slug == 'meteriales.herramientas' || $tipoAdquisisicon->slug == 'servicios') {
                     $query = Adquisicion::dataReporteAdquisiciones($request);
+                    $query = $query->map(function ($item) {
+                        $item['factura_url'] = $item['adquisicion']->urlFactura();
+
+                        return $item;
+                    });
                 } elseif ($tipoAdquisisicon->slug == 'contratista') {
                     $query = Contratista::filtroContratista($request);
                 } else {
@@ -524,20 +522,62 @@ class ReporteriaController extends Controller
     {
         $html = '<div class="table-responsive">';
         $html .= '<table class="table table-bordered table-striped table-sm">';
-        $html .= '<thead><tr><th>Orden Nro.</th><th>Fecha Pedido</th><th>Subproyecto</th><th>Etapa</th><th>Tipo</th><th>Estado</th></tr></thead>';
+        $html .= '<thead><tr><th>Orden Nro.</th><th>Fecha Pedido</th><th>Subproyecto</th><th>Etapa</th><th>Tipo</th><th>Estado</th><th>Factura</th></tr></thead>';
         $html .= '<tbody>';
         foreach ($query as $item) {
+            $adquisicion = $item['adquisicion'];
             $html .= '<tr>';
-            $html .= '<td class="align-middle"><a href="' . route('pdf.recepcion', $item['adquisicion']->id) . '" class="text-dark" target="_blank">' . numeroOrden($item['adquisicion'], false) . '</a></td>';
-            $html .= '<td class="align-middle">' . (date('d-m-Y', strtotime($item['adquisicion']->fecha)) ?? '') . '</td>';
-            $html .= '<td class="align-middle">' . ($item['adquisicion']->subproyecto ?? '') . '</td>';
-            $html .= '<td class="align-middle">' . ($item['adquisicion']->etapa->descripcion ?? '') . '</td>';
-            $html .= '<td class="align-middle">' . ($item['adquisicion']->tipo_etapa->descripcion ?? '') . '</td>';
-            $html .= '<td class="align-middle">' . ($item['adquisicion']->estado ?? '') . '</td>';
+            $html .= '<td class="align-middle"><a href="' . route('pdf.recepcion', $adquisicion->id) . '" class="text-dark" target="_blank">' . numeroOrden($adquisicion, false) . '</a></td>';
+            $html .= '<td class="align-middle">' . (date('d-m-Y', strtotime($adquisicion->fecha)) ?? '') . '</td>';
+            $html .= '<td class="align-middle">' . ($adquisicion->subproyecto ?? '') . '</td>';
+            $html .= '<td class="align-middle">' . ($adquisicion->etapa->descripcion ?? '') . '</td>';
+            $html .= '<td class="align-middle">' . ($adquisicion->tipo_etapa->descripcion ?? '') . '</td>';
+            $html .= '<td class="align-middle">' . ($adquisicion->estado ?? '') . '</td>';
+            $html .= '<td class="align-middle">' . $this->celdaFactura($adquisicion) . '</td>';
             $html .= '</tr>';
         }
         $html .= '</tbody></table></div>';
 
         return $html;
+    }
+
+    /**
+     * Numero de factura de la adquisicion y enlace a la imagen cargada, solo
+     * cuando el archivo existe en el servidor.
+     */
+    private function celdaFactura(Adquisicion $adquisicion): string
+    {
+        $url = $adquisicion->urlFactura();
+
+        if ($url === null) {
+            return e($adquisicion->factura ?? '');
+        }
+
+        $numero = e($adquisicion->factura ?? '');
+        $texto = $numero !== '' ? $numero : 'Ver factura';
+
+        return '<a href="' . $url . '" class="text-dark font-weight-bold" target="_blank">' . $texto . '</a>';
+    }
+
+    /**
+     * Redirige a la URL firmada de la factura cargada en la adquisicion.
+     */
+    public function facturaAdquisicion(Request $request)
+    {
+        $adquisicion = Adquisicion::find($request->route('adquisicion'));
+
+        if (! $adquisicion || empty($adquisicion->archivo)) {
+            abort(404, 'La adquisición no tiene una factura cargada.');
+        }
+
+        if (! ReporteAdquisicionesCliente::permiteAdquisicion(auth()->user(), $adquisicion)) {
+            abort(403, 'La factura solicitada está fuera de los proyectos asignados al usuario.');
+        }
+
+        if (! Storage::disk('digitalocean')->exists($adquisicion->archivo)) {
+            abort(404, 'La factura no existe en el servidor.');
+        }
+
+        return redirect()->away(doTemporaryUrl($adquisicion->archivo));
     }
 }

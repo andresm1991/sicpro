@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Adquisicion;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -84,5 +85,18 @@ class ReporteAdquisicionesCliente
     public static function permite(User $user, Request $request): bool
     {
         return self::motivoDeRechazo($user, $request) === null;
+    }
+
+    /**
+     * La factura de una adquisicion queda dentro del alcance del cliente solo
+     * si la adquisicion pertenece a su proyecto y, cuando el pivote lo limita,
+     * a su subproyecto.
+     */
+    public static function permiteAdquisicion(User $user, Adquisicion $adquisicion): bool
+    {
+        return self::permite($user, new Request([
+            'proyecto' => $adquisicion->proyecto_id,
+            'subproyecto' => $adquisicion->subproyecto,
+        ]));
     }
 }

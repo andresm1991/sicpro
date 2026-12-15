@@ -13,6 +13,7 @@ Route::group(['prefix' => 'reportes', 'as' => 'reporte.'], function () {
         Route::get('/filtro-reporte-adquisiciones/subproyectos/{proyecto}/{tipo}', [ReporteriaController::class, 'filtroSubProyectosAdquisiciones']);
         Route::post('/visulizar-reporte-adquisiciones', [ReporteriaController::class, 'visualizarReporteAdquisiciones']);
         Route::post('obtener_detalle', [ReporteriaController::class, 'obtenerDetalle']);
+        Route::get('/adquisiciones/{adquisicion}/factura', [ReporteriaController::class, 'facturaAdquisicion'])->name('adquisiciones.factura');
     });
 
     // Gasolina camioneta

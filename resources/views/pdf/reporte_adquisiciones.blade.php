@@ -284,7 +284,7 @@
                         <td>{{ $items['adquisicion']->etapa->descripcion }}</td>
                         <td>{{ $items['adquisicion']->estado != 'Completado' ? 'Pendiente' : 'Completado' }}</td>
                         <td>{{ $items['adquisicion']->tipo_adquisicion }}</td>
-                        <td>{{ $items['adquisicion']->factura ?? '' }}</td>
+                        <td>@php($facturaUrl = $items['adquisicion']->urlFactura())@if($facturaUrl)<a href="{{ $facturaUrl }}">{{ ($items['adquisicion']->factura ?? '') !== '' ? $items['adquisicion']->factura : 'Ver factura' }}</a>@else{{ $items['adquisicion']->factura ?? '' }}@endif</td>
                         @if ($producto != '')
                             <td>{{ $items['cantidad'] }}</td>
                         @endif

@@ -530,7 +530,7 @@ class AccesoClienteTest extends TestCase
         $this->assertNotSame(403, $respuestaGerencial->getStatusCode());
     }
 
-    public function test_datos_filtro_cliente_listas_vacias_y_gerencial_llenas(): void
+    public function test_datos_filtro_cliente_y_gerencial_reciben_las_listas(): void
     {
         $categoriaProveedor = $this->catalogo('meteriales.herramientas');
         DB::table('proveedores')->insert([
@@ -557,9 +557,9 @@ class AccesoClienteTest extends TestCase
 
         $respuestaCliente->assertOk()->assertJson(['success' => true]);
         $respuestaCliente->assertJsonPath('result.subproyecto', null);
-        $respuestaCliente->assertJsonPath('result.proveedores', []);
-        $respuestaCliente->assertJsonPath('result.productos', []);
-        $respuestaCliente->assertJsonPath('result.cargos', []);
+        $this->assertNotEmpty($respuestaCliente->json('result.proveedores'));
+        $this->assertNotEmpty($respuestaCliente->json('result.productos'));
+        $respuestaCliente->assertJsonPath('result.cargos', null);
 
         $respuestaGerencial = $this->actingAs($this->gerencial())
             ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
@@ -584,6 +584,12 @@ class AccesoClienteTest extends TestCase
         $respuestaCliente->assertDontSee('data-action="excel"', false);
         $respuestaCliente->assertSee('Tipo reporte');
         $respuestaCliente->assertDontSee('Proyecto 2');
+        $respuestaCliente->assertSee('Proveedores');
+        $respuestaCliente->assertSee('Productos');
+        $respuestaCliente->assertSee('Cargos');
+        $respuestaCliente->assertSee('name="proveedor"', false);
+        $respuestaCliente->assertSee('name="producto"', false);
+        $respuestaCliente->assertSee('name="cargo"', false);
 
         $htmlCliente = $respuestaCliente->getContent();
         $this->assertNotFalse(

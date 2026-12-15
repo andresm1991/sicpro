@@ -104,23 +104,20 @@
                             {{ Form::select('tipo', $tipoAdquisiciones, '', ['class' => 'form-control', 'data-placeholder' => 'seleccione tipo', 'data-allow-clear' => 'true']) }}
                         </div>
 
-                        @unless (auth()->user()->esCliente())
-                            {{-- Los listados de proveedores, productos y cargos son de toda la empresa. --}}
-                            <div class="form-group col-sm-4">
-                                <label for="" class="col-form-label">Proveedores </label>
-                                {{ Form::select('proveedor', [], '', ['class' => 'form-control', 'data-placeholder' => 'seleccione proveedor', 'data-allow-clear' => 'true']) }}
-                            </div>
+                        <div class="form-group col-sm-4">
+                            <label for="" class="col-form-label">Proveedores </label>
+                            {{ Form::select('proveedor', [], '', ['class' => 'form-control', 'data-placeholder' => 'seleccione proveedor', 'data-allow-clear' => 'true']) }}
+                        </div>
 
-                            <div class="form-group col-sm-4">
-                                <label for="" class="col-form-label">Productos </label>
-                                {{ Form::select('producto', [], '', ['class' => 'form-control select2-tag', 'data-placeholder' => 'seleccione o ingrese producto', 'data-allow-clear' => 'true']) }}
-                            </div>
+                        <div class="form-group col-sm-4">
+                            <label for="" class="col-form-label">Productos </label>
+                            {{ Form::select('producto', [], '', ['class' => 'form-control select2-tag', 'data-placeholder' => 'seleccione o ingrese producto', 'data-allow-clear' => 'true']) }}
+                        </div>
 
-                            <div class="form-group col-sm-4">
-                                <label for="" class="col-form-label">Cargos </label>
-                                {{ Form::select('cargo', [], '', ['class' => 'form-control', 'data-placeholder' => 'seleccione cargo', 'data-allow-clear' => 'true']) }}
-                            </div>
-                        @endunless
+                        <div class="form-group col-sm-4">
+                            <label for="" class="col-form-label">Cargos </label>
+                            {{ Form::select('cargo', [], '', ['class' => 'form-control', 'data-placeholder' => 'seleccione cargo', 'data-allow-clear' => 'true']) }}
+                        </div>
 
                         <div class="form-group col-sm-4">
                             <label for="" class="col-form-label">Necesidad </label>

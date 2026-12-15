@@ -29,6 +29,15 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
 - **S8** — (decisión L2) "Normalizar todos los roles".
   Las tarjetas del inicio, del menú del proyecto y de Reportería se rijen por permiso. Efecto conocido y aceptado: `Operativo` deja de ver la tarjeta Reportes (hoy es un enlace muerto) y conserva su acceso real al menú del proyecto mediante permisos explícitos `proyectos.informacion.ver`, `proyectos.adquisiciones.ver`, `proyectos.presupuesto.ver`, `proyectos.cronograma.ver`.
 
+- **S13** — (cambio de requerimiento, L14) "en accesos clientes que hicimos en reporte adquisiciones faltan campos como selector proveedores, productos, cargos hay que mostrarlos".
+  El Cliente ve los selectores Proveedores, Productos y Cargos en la pantalla del reporte de Adquisiciones y `datos-filtro-reporte-adquisiciones` le devuelve las mismas listas que a los perfiles internos; el alcance por proyecto y subproyecto del reporte no cambia.
+
+- **S14** — (cambio de requerimiento, L15) "mostrar las facturas cargadas a las adquisiciones... en reporte adquisiciones global cuando se hace click en los items se despliega un modal que lista y al final colocar este enlace con la factura cargada solo si existe y validar porque se borrar solas del sevidor".
+  El modal de detalle del reporte global agrega la columna `Factura` con el número de factura de cada adquisición y el enlace a la imagen cargada solo si el archivo existe en el servidor. El enlace pasa por `reporte.adquisiciones.factura`, que aplica el mismo alcance por proyecto/subproyecto del Cliente y redirige a la URL firmada. La purga diaria `files:delete-old` deja de borrar los archivos referenciados por `adquisiciones.archivo`.
+
+- **S15** — (cambio de requerimiento, L16) "ahora con el resto de reportes que mustre tambine colocar la factura".
+  Donde el reporte de Adquisiciones ya muestra la columna `factura` (variantes operativo/administrativo en pantalla y su PDF) el número es enlace a la imagen solo si el archivo existe en el servidor, con la misma regla y la misma ruta `reporte.adquisiciones.factura` de S14. El Excel conserva el número sin enlace; global, comparativo y gasolina no tienen esa columna y no cambian.
+
 ## Tasks
 
 | ID | Spec | Ruta | Commit |
@@ -42,6 +51,7 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
 | T7 | S3 | `tfoot` del Cronograma Valorado oculto para `Cliente` | 3b203cf3 |
 | T8 | S7 | Alcance del reporte de Adquisiciones (pantalla, ajax y PDF/Excel) | 3b203cf3 |
 | T9 | S1-S8 | Tests de feature y actualización de los existentes | acd84cb3 |
+| T10 | S14, S15 | Enlace de factura en modal global, preview y PDF del reporte de adquisiciones | e3f8569a |
 
 ## Log
 
@@ -153,3 +163,33 @@ Perfil `Cliente` de sólo lectura, limitado a los proyectos/subproyectos que se 
 - **Es falso**: "Proyecto 2" es la **etiqueta** del selector del reporte comparativo (`resources/views/reportes/adquisiciones.blade.php:181`), que está dentro de `@unless (auth()->user()->esCliente())`. El Cliente no la ve (`assertDontSee` pasa) y Gerencial sí (`assertSee` pasa). La suite completa en verde (340 tests) es la prueba directa de que el test no falla.
 - No se presentó corrección: habría implicado reescribir una aserción correcta. El linaje queda detenido con esta evidencia.
 - Balance de los cinco reviews: `48b4d12c` aprobado (con corrección real), `bdd02585` aprobado sin hallazgos, `5c4b0d63` aprobado (con corrección real), `3b203cf3` y `acd84cb3` detenidos por hallazgos que la evidencia desmiente.
+
+**L14** — Pedido textual:
+
+> hola quiero que ayudes con unas cosas, en accesos clientes que hicimos en reporte adquisiciones faltan campos como selector proveedores, productos, cargos hay que mostrarlos, empecesmo por este luego te digo que mas hay que hacer
+
+- Se quita el `@unless (auth()->user()->esCliente())` que ocultaba los tres selectores en `resources/views/reportes/adquisiciones.blade.php` y el corte que devolvía listas vacías al Cliente en `ReporteriaController::filtroReportesAdquisiciones`. El alta de opciones ocurre por el mismo ajax de siempre (`select[name=tipo]` → `datos-filtro-reporte-adquisiciones`), sin cambios de JS.
+- Tests: `test_datos_filtro_cliente_y_gerencial_reciben_las_listas` (antes esperaba listas vacías) y `test_pagina_reporte_oculta_bloques_internos_al_cliente` ahora afirman que el Cliente ve `Proveedores`, `Productos`, `Cargos` y sus `<select>`. RED observado antes del fix; ambos en verde después.
+- Suite completa: 340 tests, 1455 aserciones, 0 fallos.
+
+**L15** — Pedido textual:
+
+> lo siguientes es mostrar las facturas cargadas a las adquisiciones, la idea es que al generar los reportes estos puedar tener su factura que fue cargada en la adquisicion que es una imagen y tiene su numero ingresado, en reporte adquisiciones global cuando se hace click en los items se despliega un modal que lista y al final colocar este enlace con la factura cargada solo si existe y validar porque se borrar solas del sevidor.
+
+- Causa de ``se borran solas'': `App\Console\Commands\DeleteOldFiles` (`files:delete-old`, programado diario en `app/Console/Kernel.php`) borraba **todos** los archivos de `adquisiciones` con más de 7 días, incluidas las facturas vigentes. Ahora saltea los archivos referenciados por `adquisiciones.archivo` y solo purga huérfanos.
+- Modal de detalle (`ReporteriaController::htmladquisiciones`): nueva columna final `Factura`. Si `adquisiciones.archivo` está cargado y el archivo existe en `digitalocean`, muestra el número de factura enlazado a `reporte.adquisiciones.factura`; si falta la imagen muestra solo el número, sin enlace; si no hay nada, celda vacía.
+- `ReporteriaController::facturaAdquisicion` + ruta `GET /reportes/adquisiciones/{adquisicion}/factura`: 404 si no hay factura o no existe el archivo, 403 si el Cliente no tiene ese proyecto/subproyecto (`ReporteAdquisicionesCliente::permiteAdquisicion`), y redirect a la URL firmada de DigitalOcean.
+- Tests nuevos: `tests/Feature/FacturaReporteAdquisicionesTest.php` (modal solo enlaza si el archivo existe; alcance del Cliente en la descarga; purga conserva facturas referenciadas). RED observado antes del fix; 3 en verde después.
+- Suite completa: 343 tests, 1473 aserciones, 0 fallos.
+- Verificación independiente (`gentle-ai-verify`, `Risk: item 2`): S13 y S14 **MET**; pruebas propias sobre listas iguales a Gerencial, escape HTML del número, enlace solo con archivo existente, matriz 403/404 de la ruta de factura y purga de huérfanos. Advisory no bloqueante: una adquisición fuera de alcance sin `archivo` responde 404 antes de chequear el alcance (oráculo de existencia menor).
+
+**L16** — Pedido textual:
+
+> ok ya lo pruebo despues ahora con el resto de reportes que mustre tambine colocar la factura
+
+- Alcance: variantes operativo/administrativo del reporte de Adquisiciones (pantalla y PDF), que son las que muestran la columna `factura`. Excel conserva el número sin enlace (hoja de cálculo, sin sesión para la ruta); global y comparativo no listan adquisiciones; gasolina no muestra la columna y queda fuera.
+- Una sola fuente para la existencia: `Adquisicion::urlFactura()` resuelve el enlace con una lista única de archivos de DigitalOcean por request (sin un HEAD por fila) y devuelve null si el archivo no está. La usa el modal (S14), el preview (`factura_url` en la respuesta) y el PDF.
+- Implementado en `Adquisicion::urlFactura()` (lista memoizada por request, reset al inicio de `dataReporteAdquisiciones`), `ReporteriaController` (`celdaFactura` y `factura_url` solo en la rama materiales/servicios), `resources/js/reportes_scripts.js` (+ `public/js` recompilado con `npm run dev`, `diff -r` limpio) y `resources/views/pdf/reporte_adquisiciones.blade.php`.
+- Tests: 5 nuevos en `FacturaReporteAdquisicionesTest` (preview expone `factura_url` solo con archivo existente; global/comparativo no lo exponen; PDF enlaza solo si existe; una sola lista de archivos por request; Excel conserva el número sin enlace). RED observado antes del fix.
+- Suite completa: 346 tests, 1495 aserciones, 0 fallos.
+- Verificación independiente (`gentle-ai-verify`, `Risk: item 3`): S15 y S14 **MET**; una sola llamada a `allFiles` sin `exists` por fila, `factura_url` solo en la rama materiales/servicios no-global, PDF condicional, JS sincronizado, Excel con número sin hipervínculo y consumidores no pedidos (gasolina, totales, Excel) idénticos a la base.
