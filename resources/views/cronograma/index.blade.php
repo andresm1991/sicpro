@@ -75,12 +75,39 @@
                                             {{ $rubro['rubro_cronograma_nombre'] }}
                                         </td>
                                         @for ($i = 1; $i <= $plazo_semanas; $i++)
-                                            <td class="aling-middle text-center{{ $solo_lectura ? '' : ' editar-rubro' }} {{ isset($rubro['semanas'][$i]) ? 'pintado_pendiente' : '' }}"
-                                                data-dias="{{ isset($rubro['semanas'][$i]) ? implode(', ', $rubro['semanas'][$i]) : '' }}"
-                                                data-rubro="{{ isset($rubro['semanas'][$i]) ? $rubro['rubro_cronograma_id'] : '' }}"
-                                                data-semana="{{ isset($rubro['semanas'][$i]) ? $i : '' }}"
-                                                style="cursor:{{ $solo_lectura ? 'default' : 'pointer' }};">
-                                                @if (isset($rubro['semanas'][$i]))
+                                            @php
+                                                $tiene_dias = isset($rubro['semanas'][$i]);
+                                                $contenido_popover = '';
+                                                if ($solo_lectura && $tiene_dias) {
+                                                    $observacionesSemana = $rubro['observaciones'][$i] ?? [];
+                                                    $conObservaciones = collect($observacionesSemana)
+                                                        ->filter(fn ($obs) => $obs !== '')
+                                                        ->isNotEmpty();
+                                                    if ($conObservaciones) {
+                                                        $lineasPopover = [];
+                                                        foreach ($rubro['semanas'][$i] as $dia) {
+                                                            $obs = $observacionesSemana[$dia] ?? '';
+                                                            $lineasPopover[] = e($dia) . ($obs !== '' ? ': ' . e($obs) : '');
+                                                        }
+                                                        $contenido_popover = implode('<br>', $lineasPopover);
+                                                    } else {
+                                                        $contenido_popover = e(implode(', ', $rubro['semanas'][$i]));
+                                                    }
+                                                }
+                                            @endphp
+                                            <td class="aling-middle text-center{{ $solo_lectura ? '' : ' editar-rubro' }} {{ $tiene_dias ? 'pintado_pendiente' : '' }}"
+                                                data-dias="{{ $tiene_dias ? implode(', ', $rubro['semanas'][$i]) : '' }}"
+                                                data-rubro="{{ $tiene_dias ? $rubro['rubro_cronograma_id'] : '' }}"
+                                                data-semana="{{ $tiene_dias ? $i : '' }}"
+                                                @if ($solo_lectura && $tiene_dias)
+                                                    {{-- Sólo lectura para el Cliente: al hacer clic ve los días de esa semana. --}}
+                                                    data-toggle="popover" data-trigger="focus" data-placement="top"
+                                                    tabindex="0" role="button"
+                                                    title="Semana {{ $i }}"
+                                                    data-content="{!! $contenido_popover !!}"
+                                                @endif
+                                                style="cursor:{{ $solo_lectura ? ($tiene_dias ? 'pointer' : 'default') : 'pointer' }};">
+                                                @if ($tiene_dias)
                                                     {{ $nro }}
                                                 @else
                                                     -

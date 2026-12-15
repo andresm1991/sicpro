@@ -60,14 +60,22 @@ class CronogramaController extends Controller
 
             // Crear un array con las semanas donde el rubro está presente
             // Organizar las semanas con sus días correspondientes
-            $semanas = $grupo->groupBy('semana')->map(function ($semanaGrupo) {
+            $porSemana = $grupo->groupBy('semana');
+            $semanas = $porSemana->map(function ($semanaGrupo) {
                 return $semanaGrupo->pluck('dia')->toArray();
+            });
+            // Observacion de cada dia, para el popover de solo lectura del Cliente.
+            $observaciones = $porSemana->map(function ($semanaGrupo) {
+                return $semanaGrupo->mapWithKeys(function ($item) {
+                    return [$item->dia => (string) ($item->observacion ?? '')];
+                })->all();
             });
 
             return [
                 'rubro_cronograma_id' => $rubro_cronograma_id,
                 'rubro_cronograma_nombre' => $rubroCronogramaNombre,
                 'semanas' => $semanas,
+                'observaciones' => $observaciones,
             ];
         });
 
