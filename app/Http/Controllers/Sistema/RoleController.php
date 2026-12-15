@@ -32,26 +32,39 @@ class RoleController extends Controller
 
     /**
      * Show the form for editing role permissions.
+     *
+     * Construye el arbol completo de permisos a partir de parent_id
+     * (recursivo; el catalogo actual tiene 3 niveles) para que el
+     * formulario envuelva todo el catalogo y guardar no pierda hojas.
      */
     public function edit(Role $role)
     {
-        // Get all permissions grouped by module (parent_id)
-        $parentPermissions = Permission::whereNull('parent_id')
-            ->orderBy('name', 'asc')
-            ->get();
+        // Arbol completo: agrupa por parent_id y baja recursivamente.
+        $permissions = Permission::orderBy('name', 'asc')->get();
 
-        $modulePermissions = [];
-        foreach ($parentPermissions as $parent) {
-            $children = Permission::where('parent_id', $parent->id)
-                ->orderBy('name', 'asc')
-                ->get();
+        $byParent = [];
+        foreach ($permissions as $permission) {
+            $byParent[$permission->parent_id ?? 0][] = $permission;
+        }
 
-            if ($children->isNotEmpty()) {
-                $modulePermissions[] = [
-                    'parent' => $parent,
-                    'children' => $children,
+        $buildChildren = function ($parentId) use (&$buildChildren, $byParent) {
+            $nodes = [];
+            foreach ($byParent[$parentId] ?? [] as $permission) {
+                $nodes[] = [
+                    'permission' => $permission,
+                    'children' => $buildChildren($permission->id),
                 ];
             }
+
+            return $nodes;
+        };
+
+        $modulePermissions = [];
+        foreach ($byParent[0] ?? [] as $root) {
+            $modulePermissions[] = [
+                'parent' => $root,
+                'children' => $buildChildren($root->id),
+            ];
         }
 
         $rolePermissions = $role->permissions->pluck('id')->toArray();

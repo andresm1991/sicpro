@@ -304,8 +304,9 @@ class PermissionTableSeeder extends Seeder
         Permission::firstOrCreate(['name' => 'sistema.clientes.eliminar', 'guard_name' => 'web'], ['descripcion' => 'Eliminar clientes del sistema', 'parent_id' => $sistemaClientes->id]);
 
         // Sistema - Roles y Permisos
-        // Se cuelgan directamente de 'sistema' porque la pantalla de edición de roles
-        // solo renderiza dos niveles (Permission::whereNull('parent_id') + hijos directos).
+        // Cuelgan directamente de 'sistema' por decision (S2 de
+        // odd/tasks/permisos-arbol-rol.md): la pantalla de edicion de roles
+        // ya renderiza el arbol completo de permisos (3 niveles).
         Permission::firstOrCreate(['name' => 'sistema.roles.ver', 'guard_name' => 'web'], ['descripcion' => 'Ver roles y permisos', 'parent_id' => $sistema->id]);
         Permission::firstOrCreate(['name' => 'sistema.roles.gestionar', 'guard_name' => 'web'], ['descripcion' => 'Gestionar roles y permisos', 'parent_id' => $sistema->id]);
 
