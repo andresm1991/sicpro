@@ -196,9 +196,9 @@
                         </tr>
                     </tfoot>
                 </table>
-                {{-- Lo contratado y el saldo se muestran pero no son gasto: por eso
-                     no entran en el total de la etapa (esa cuenta la hace el
-                     servidor en Adquisicion::totalesReporteGlobal). --}}
+                {{-- El total de la etapa suma lo CONTRATADO (no lo pagado); esa
+                     cuenta la hace el servidor en
+                     Adquisicion::totalesReporteGlobal. --}}
             @endif
 
             {{-- Mano de Obra --}}

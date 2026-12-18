@@ -22,12 +22,10 @@ use Illuminate\Http\Request;
 use Tests\TestCase;
 
 /**
- * El Total General del reporte global de adquisiciones tiene que cuadrar con
- * los gastos del Reporte Balance de Gerencia para el mismo proyecto: los dos
- * miden lo mismo y con la misma base.
- *
- * Reporte global: adquisiciones completadas + contratistas PAGADOS + mano de
- * obra de los periodos con pago. Balance: exactamente lo mismo.
+ * Reporte global de adquisiciones y Reporte Balance de Gerencia comparten las
+ * adquisiciones completadas y la mano de obra de los periodos con pago, pero
+ * difieren en contratistas: el reporte global suma el monto CONTRATADO y el
+ * Balance suma lo PAGADO.
  */
 class ReporteGlobalCuadraConBalanceTest extends TestCase
 {
@@ -276,18 +274,18 @@ class ReporteGlobalCuadraConBalanceTest extends TestCase
         $this->crearContratista();
         $this->crearManoObra();
 
-        // 220 (adquisicion con IVA) + 400 (pago del contratista) + 500 (mano de obra) = 1120
-        $this->assertEqualsWithDelta(1120.0, $this->subtotalReporte(), 0.0001);
+        // Reporte global: 220 (adquisicion con IVA) + 1000 (contratado) + 500 (mano de obra) = 1720
+        // Balance: 220 + 400 (pago del contratista) + 500 = 1120
+        $this->assertEqualsWithDelta(1720.0, $this->subtotalReporte(), 0.0001);
         $this->assertEqualsWithDelta(1120.0, $this->totalGastosBalance(), 0.0001);
-        $this->assertEqualsWithDelta($this->totalGastosBalance(), $this->subtotalReporte(), 0.0001);
     }
 
-    public function test_los_contratistas_del_reporte_aportan_lo_pagado_y_no_lo_contratado(): void
+    public function test_los_contratistas_del_reporte_aportan_lo_contratado_y_el_balance_lo_pagado(): void
     {
         $this->crearContratista();
 
-        // Contratado 1000, pagado 400: el reporte y el balance suman 400.
-        $this->assertEqualsWithDelta(400.0, $this->subtotalReporte(), 0.0001);
+        // Contratado 1000, pagado 400: el reporte suma 1000 y el balance 400.
+        $this->assertEqualsWithDelta(1000.0, $this->subtotalReporte(), 0.0001);
         $this->assertEqualsWithDelta(400.0, $this->totalGastosBalance(), 0.0001);
     }
 
@@ -315,16 +313,18 @@ class ReporteGlobalCuadraConBalanceTest extends TestCase
         $this->assertSame([], $this->dataReporte($rango)['data']);
     }
 
-    public function test_con_rango_de_fechas_el_contratista_suma_solo_los_pagos_del_rango(): void
+    public function test_con_rango_de_fechas_el_contratista_aparece_por_su_pago_en_el_rango_y_aporta_lo_contratado(): void
     {
         $this->crearAdquisicion();
         $this->crearContratista();
         $this->crearManoObra();
 
-        // Febrero 2025: solo cae el pago del contratista (01/02/2025).
+        // Febrero 2025: solo cae el pago del contratista (01/02/2025). El
+        // reporte global lo incluye y aporta su monto contratado (1000); el
+        // balance solo suma el pago del rango (400).
         $rango = '02/01/2025 - 02/28/2025';
 
-        $this->assertEqualsWithDelta(400.0, $this->subtotalReporte($rango), 0.0001);
+        $this->assertEqualsWithDelta(1000.0, $this->subtotalReporte($rango), 0.0001);
         $this->assertEqualsWithDelta(400.0, $this->totalGastosBalance($rango), 0.0001);
 
         // El periodo de mano de obra (06/01 al 12/01) queda fuera y no se lista.
@@ -345,12 +345,12 @@ class ReporteGlobalCuadraConBalanceTest extends TestCase
         $this->assertEqualsWithDelta(720.0, $this->totalGastosBalance($rango), 0.0001);
     }
 
-    public function test_un_pago_no_pagado_del_contratista_no_aporta(): void
+    public function test_un_contratista_sin_pagos_aporta_lo_contratado_al_reporte_y_cero_al_balance(): void
     {
         $this->crearContratista();
         PagoOrdenTrabajoContratista::query()->update(['pagado' => false]);
 
-        $this->assertEqualsWithDelta(0.0, $this->subtotalReporte(), 0.0001);
+        $this->assertEqualsWithDelta(1000.0, $this->subtotalReporte(), 0.0001);
         $this->assertEqualsWithDelta(0.0, $this->totalGastosBalance(), 0.0001);
     }
 
@@ -388,8 +388,8 @@ class ReporteGlobalCuadraConBalanceTest extends TestCase
 
         $rango = '02/01/2025 - 02/28/2025';
 
-        // Al total del reporte entra solo el pago del rango.
-        $this->assertEqualsWithDelta(400.0, $this->subtotalReporte($rango), 0.0001);
+        // El reporte incluye al contratista (tiene pago en el rango) y aporta lo contratado.
+        $this->assertEqualsWithDelta(1000.0, $this->subtotalReporte($rango), 0.0001);
         $this->assertEqualsWithDelta(400.0, $this->totalGastosBalance($rango), 0.0001);
 
         $fila = $this->dataReporte($rango)['data']['Etapa cuadre']['contratista'][0];

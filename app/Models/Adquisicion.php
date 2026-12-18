@@ -411,10 +411,10 @@ class Adquisicion extends Model
      * datos consultados, y el porcentaje de costos indirectos se aplica sobre
      * ese subtotal. El total general nunca proviene del navegador.
      *
-     * La base de cada categoria es la misma que usa el Reporte Balance de
-     * Gerencia: los contratistas aportan lo PAGADO (no el valor contratado) y
-     * la mano de obra aporta el campo 'pagado' de sus filas. Asi el Total
-     * General del reporte cuadra con los gastos del balance.
+     * En contratistas este reporte suma el monto CONTRATADO (no lo pagado);
+     * ese criterio es propio de este reporte y no altera el Reporte Balance de
+     * Gerencia, que conserva lo PAGADO. La mano de obra aporta el campo
+     * 'pagado' de sus filas y adquisiciones/materiales y servicios su total.
      *
      * @param  array  $data        Resultado de reporteGlobalAdquisiciones()
      * @param  float  $porcentaje  Costos indirectos como % del total final
@@ -445,11 +445,10 @@ class Adquisicion extends Model
                 'servicios' => (float) $servicios->sum('total'),
             ];
 
-            // La etapa suma la misma base que el pie del PDF y el Reporte
-            // Balance: lo pagado a contratistas, lo pagado de mano de obra y el
-            // total de materiales y servicios. Lo contratado y el saldo se
-            // muestran pero no son gasto todavia.
-            $fila['total'] = $fila['pagos'] + $fila['mano_obra'] + $fila['materiales'] + $fila['servicios'];
+            // La etapa suma lo CONTRATADO a contratistas, lo pagado de mano de
+            // obra y el total de materiales y servicios. Los pagos y el saldo se
+            // muestran como columnas informativas pero no definen este total.
+            $fila['total'] = $fila['contratistas'] + $fila['mano_obra'] + $fila['materiales'] + $fila['servicios'];
 
             $totalProductos += (float) $materiales->sum('cantidad_total')
                 + (float) $servicios->sum('cantidad_total');

@@ -12,9 +12,9 @@ use Tests\TestCase;
  * consultados y el porcentaje de costos indirectos se aplica sobre ese
  * subtotal, sin depender de ningun valor calculado en el navegador.
  *
- * La base de cada categoria es la misma que usa el Reporte Balance de Gerencia
- * (y la misma que muestra la pantalla del reporte): los contratistas aportan
- * lo PAGADO y la mano de obra aporta el campo 'pagado' de sus filas.
+ * En contratistas el reporte global de adquisiciones suma el monto CONTRATADO
+ * (no lo pagado); el Reporte Balance de Gerencia conserva su propia base
+ * (pagos). La mano de obra aporta el campo 'pagado' de sus filas.
  */
 class TotalesReporteGlobalAdquisicionesTest extends TestCase
 {
@@ -42,13 +42,13 @@ class TotalesReporteGlobalAdquisicionesTest extends TestCase
 
     public function test_el_subtotal_suma_las_cuatro_categorias_de_cada_etapa(): void
     {
-        // 400 (pagos) + 500 (pagado) + 300,5 + 199,5 = 1400  y  1000  => 2400
+        // 1000 (contratado) + 500 (pagado) + 300,5 + 199,5 = 2000  y  1000  => 3000
         $totales = Adquisicion::totalesReporteGlobal($this->data(), 0);
 
-        $this->assertEqualsWithDelta(2400.0, $totales['subtotal'], 0.0001);
+        $this->assertEqualsWithDelta(3000.0, $totales['subtotal'], 0.0001);
     }
 
-    public function test_el_contratista_aporta_por_pagos_y_no_por_lo_contratado(): void
+    public function test_el_contratista_aporta_por_lo_contratado_y_no_por_lo_pagado(): void
     {
         $data = $this->data();
         // Un unico contratista: contratado 1000, pagado 400.
@@ -63,7 +63,7 @@ class TotalesReporteGlobalAdquisicionesTest extends TestCase
 
         $totales = Adquisicion::totalesReporteGlobal($data, 0);
 
-        $this->assertEqualsWithDelta(400.0, $totales['subtotal'], 0.0001);
+        $this->assertEqualsWithDelta(1000.0, $totales['subtotal'], 0.0001);
     }
 
     public function test_la_mano_de_obra_aporta_por_el_campo_pagado(): void
@@ -89,16 +89,16 @@ class TotalesReporteGlobalAdquisicionesTest extends TestCase
         $totales = Adquisicion::totalesReporteGlobal($this->data(), 0);
 
         $this->assertEqualsWithDelta(0.0, $totales['costos_indirectos'], 0.0001);
-        $this->assertEqualsWithDelta(2400.0, $totales['total_general'], 0.0001);
+        $this->assertEqualsWithDelta(3000.0, $totales['total_general'], 0.0001);
     }
 
     public function test_el_porcentaje_se_aplica_sobre_el_total_final(): void
     {
-        // 2400 / (1 - 0,10) = 2666,6667
+        // 3000 / (1 - 0,10) = 3333,3333
         $totales = Adquisicion::totalesReporteGlobal($this->data(), 10);
 
-        $this->assertEqualsWithDelta(2666.6667, $totales['total_general'], 0.0001);
-        $this->assertEqualsWithDelta(266.6667, $totales['costos_indirectos'], 0.0001);
+        $this->assertEqualsWithDelta(3333.3333, $totales['total_general'], 0.0001);
+        $this->assertEqualsWithDelta(333.3333, $totales['costos_indirectos'], 0.0001);
     }
 
     public function test_un_porcentaje_de_100_no_rompe_el_calculo(): void
@@ -125,8 +125,8 @@ class TotalesReporteGlobalAdquisicionesTest extends TestCase
         $this->assertEqualsWithDelta(500.0, $etapa1['mano_obra'], 0.0001);
         $this->assertEqualsWithDelta(300.5, $etapa1['materiales'], 0.0001);
         $this->assertEqualsWithDelta(199.5, $etapa1['servicios'], 0.0001);
-        // 400 + 500 + 300,5 + 199,5
-        $this->assertEqualsWithDelta(1400.0, $etapa1['total'], 0.0001);
+        // 1000 (contratado) + 500 + 300,5 + 199,5
+        $this->assertEqualsWithDelta(2000.0, $etapa1['total'], 0.0001);
 
         $this->assertEqualsWithDelta(1000.0, $totales['por_etapa']['Etapa 2']['total'], 0.0001);
     }
