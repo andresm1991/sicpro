@@ -1472,9 +1472,8 @@ $(function () {
                         </tfoot>
                     </table>
                 </div>`;
-                // Lo contratado y el saldo se muestran pero no son gasto: el total
-                // de la etapa lo calcula el servidor con la misma base que el pie
-                // del PDF y el Reporte Balance.
+                // El total de la etapa suma lo CONTRATADO (no lo pagado): lo
+                // calcula el servidor en Adquisicion::totalesReporteGlobal.
             }
 
             // Tabla de Mano de Obra
