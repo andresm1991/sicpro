@@ -32,3 +32,7 @@ banner-sicpro.html
 # para retomarlo, pero no entra al repo (un workflow_dispatch solo aparece en la UI de
 # Actions si el archivo esta commiteado, asi que tenerlo ignorado no habilita nada).
 .github/workflows/deploy.yml
+
+# Video demo de acceso de clientes y propuestas de trabajo (material local, no del sistema)
+acceso-clientes-demo.mp4
+odd/propuestas/
